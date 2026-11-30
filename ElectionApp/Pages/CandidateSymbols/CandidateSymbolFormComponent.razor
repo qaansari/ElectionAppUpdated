@@ -1,0 +1,132 @@
+﻿@page "/candidatesymbols/{CandidateSymbolID}"
+@inject IHttpClientFactory _HttpClientFactory
+@inject NotificationHelper _NotificationHelper
+@inject DialogService _DialogService
+<RadzenTemplateForm TItem="CandidateSymbolVM" Data="@Model" Submit="@Create">
+    <div class="row">
+        <TranslatableFieldPair FieldPrefix="SymbolName"
+                               EnglishLabel="Name"
+                               UrduLabel="Name (Urdu)"
+                               EnglishPlaceholder="Enter Name"
+                               UrduPlaceholder="Enter Name (Urdu)"
+                               @bind-EnglishValue="Model.EnglishName"
+                               @bind-UrduValue="Model.UrduName"
+                               IsUrduRequired="false"
+                               Popup="@_popup" />
+        <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
+            <div class="form-group">
+                <label class="col-form-label">Image</label>
+                <InputFile class="form-control" OnChange="@OnInputFileChange" />
+            </div>
+        </div>
+        <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
+            <div class="form-group">
+                <button type="submit" class="effect-btn btn btn-primary sm-btn">
+                    Save
+                </button>
+            </div>
+        </div>
+    </div>
+</RadzenTemplateForm>
+@code {
+    [Parameter]
+    public string CandidateSymbolID { get; set; }
+    bool _popup = true;
+    ResponseBaseModel<CandidateSymbolVMRsp> ResponseBaseModel = new ResponseBaseModel<CandidateSymbolVMRsp>();
+    public CandidateSymbolVM Model { get; set; } = new CandidateSymbolVM();
+    private string _ImageBase64String { get; set; } = "";
+    private IBrowserFile _ImageFile { get; set; }
+    protected override async Task OnInitializedAsync()
+    {
+        if (CandidateSymbolID != "0")
+        {
+            ResponseBaseModel = await HttpHelper.GetRequest<CandidateSymbolVMRsp>(_HttpClientFactory, $"CandidateSymbol/{CandidateSymbolID}");
+            if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                Model = ResponseBaseModel.ResponseObject.VMResponse;
+            }
+        }
+    }
+    async Task Create()
+    {
+        if (_ImageFile != null)
+        {
+            await GetImageStr();
+        }
+        if (CandidateSymbolID == "0")
+        {
+            Model.ImageBase64String = _ImageBase64String;
+            ResponseBaseModel = await HttpHelper.PostRequest<CandidateSymbolVM, CandidateSymbolVMRsp>(_HttpClientFactory, "CandidateSymbol", Model);
+            if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Success, "Added", $"{ResponseBaseModel.Message}");
+                _DialogService.Close(Model);
+            }
+            else if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Error, "Conflict", $"{ResponseBaseModel.Message}");
+            }
+            else
+            {
+                _NotificationHelper.Message(NotificationSeverity.Error, "Error", $"{ResponseBaseModel.Message}");
+            }
+        }
+        else
+        {
+            Model.ImageBase64String = _ImageBase64String;
+            ResponseBaseModel = await HttpHelper.PostRequest<CandidateSymbolVM, CandidateSymbolVMRsp>(_HttpClientFactory, "CandidateSymbol", Model, isUpdateRequest: true);
+            if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Success, "Updated", $"{ResponseBaseModel.Message}");
+                _DialogService.Close(Model);
+            }
+            else if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Error, "Conflict", $"{ResponseBaseModel.Message}");
+            }
+            else
+            {
+                _NotificationHelper.Message(NotificationSeverity.Error, "Error", $"{ResponseBaseModel.Message}");
+            }
+        }
+    }
+    private async Task OnInputFileChange(InputFileChangeEventArgs args)
+    {
+        if (args.File != null)
+        {
+            if (args.File.Size <= 2097152)
+            {
+                this._ImageFile = args.File;
+            }
+            else
+            {
+                _NotificationHelper.Message(NotificationSeverity.Error, "Error", $"File Size Exceeded the Limit 2MB");
+            }
+        }
+    }
+
+    public static byte[] GetBytes(Stream stream)
+    {
+        var bytes = new byte[stream.Length];
+        stream.Seek(0, SeekOrigin.Begin);
+        stream.ReadAsync(bytes, 0, bytes.Length);
+        stream.Dispose();
+        return bytes;
+    }
+    public async Task GetImageStr()
+    {
+        string base64String = "";
+        if (_ImageFile.Size < 2097152)
+        {
+            await using MemoryStream fs = new MemoryStream();
+            await _ImageFile.OpenReadStream(maxAllowedSize: 2097160).CopyToAsync(fs);
+            byte[] somBytes = GetBytes(fs);
+            base64String = _ImageFile.Name + "~" + Convert.ToBase64String(somBytes, 0, somBytes.Length);
+            _ImageBase64String = base64String;
+        }
+        else
+        {
+            throw new Exception("File Size Exceeded the Limit 2MB");
+        }
+    }
+}

@@ -1,0 +1,86 @@
+﻿@page "/assemblytype/{AssemblyTypeID}"
+@inject IHttpClientFactory _HttpClientFactory
+@inject NotificationHelper _NotificationHelper
+@inject DialogService _DialogService
+<RadzenTemplateForm TItem="AssemblyTypeVM" Data="@Model" Submit="@Create">
+    <div class="row">
+        <TranslatableFieldPair FieldPrefix="AssemblyTypeName"
+                               EnglishLabel="Name"
+                               UrduLabel="Name (Urdu)"
+                               EnglishPlaceholder="Enter Name"
+                               UrduPlaceholder="Enter Name (Urdu)"
+                               @bind-EnglishValue="Model.Title"
+                               @bind-UrduValue="Model.UrduTitle"
+                               Popup="@_popup" />
+        <TranslatableFieldPair FieldPrefix="AssemblyTypeShortName"
+                               EnglishLabel="Short Name"
+                               UrduLabel="Short Name (Urdu)"
+                               EnglishPlaceholder="Enter Short Name"
+                               UrduPlaceholder="Enter Short Name (Urdu)"
+                               @bind-EnglishValue="Model.ShortTitle"
+                               @bind-UrduValue="Model.ShortUrduTitle"
+                               Popup="@_popup" />
+        <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
+            <div class="form-group">
+                <button type="submit" class="effect-btn btn btn-primary sm-btn">
+                    Save
+                </button>
+            </div>
+        </div>
+    </div>
+</RadzenTemplateForm>
+@code {
+    [Parameter]
+    public string AssemblyTypeID { get; set; }
+    bool _popup = true;
+    ResponseBaseModel<AssemblyTypeVMRsp> ResponseBaseModel = new ResponseBaseModel<AssemblyTypeVMRsp>();
+    public AssemblyTypeVM Model { get; set; } = new AssemblyTypeVM();
+    protected override async Task OnInitializedAsync()
+    {
+        if (AssemblyTypeID != "0")
+        {
+            ResponseBaseModel = await HttpHelper.GetRequest<AssemblyTypeVMRsp>(_HttpClientFactory, $"AssemblyType/{AssemblyTypeID}");
+            if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                Model = ResponseBaseModel.ResponseObject.VMResponse;
+            }
+        }
+    }
+    async Task Create()
+    {
+        if (AssemblyTypeID == "0")
+        {
+            ResponseBaseModel = await HttpHelper.PostRequest<AssemblyTypeVM, AssemblyTypeVMRsp>(_HttpClientFactory, "AssemblyType", Model);
+            if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Success, "Added", $"{ResponseBaseModel.Message}");
+                _DialogService.Close(Model);
+            }
+            else if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Error, "Conflict", $"{ResponseBaseModel.Message}");
+            }
+            else
+            {
+                _NotificationHelper.Message(NotificationSeverity.Error, "Error", $"{ResponseBaseModel.Message}");
+            }
+        }
+        else
+        {
+            ResponseBaseModel = await HttpHelper.PostRequest<AssemblyTypeVM, AssemblyTypeVMRsp>(_HttpClientFactory, "AssemblyType", Model, isUpdateRequest: true);
+            if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Success, "Updated", $"{ResponseBaseModel.Message}");
+                _DialogService.Close(Model);
+            }
+            else if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Error, "Conflict", $"{ResponseBaseModel.Message}");
+            }
+            else
+            {
+                _NotificationHelper.Message(NotificationSeverity.Error, "Error", $"{ResponseBaseModel.Message}");
+            }
+        }
+    }
+}

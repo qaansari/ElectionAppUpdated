@@ -1,0 +1,18 @@
+﻿@attribute [Authorize]
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@code {
+    protected AuthenticationState AuthSate { get; set; }
+    protected int UserID { get; set; }
+    protected int RoleID { get; set; }
+    protected string RoleTitle { get; set; }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        AuthSate = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        if (AuthSate != null)
+        {
+            UserID = Convert.ToInt32(AuthSate.User.FindFirst("UserID").Value);
+            RoleID = Convert.ToInt32(AuthSate.User.FindFirst("RoleID").Value);
+            RoleTitle = AuthSate.User.FindFirst("RoleTitle").Value;
+        }
+    }
+}

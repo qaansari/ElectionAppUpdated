@@ -1,0 +1,126 @@
+﻿@page "/users"
+@attribute [Authorize]
+@inject DialogService _DialogService
+@inject IHttpClientFactory _HttpClientFactory
+@inject NotificationHelper _NotificationHelper
+<AuthorizeView>
+    <Authorized>
+        @{
+            var _RoleID = Convert.ToInt32(context.User.FindFirst("RoleID").Value);
+        }
+        @if (_RoleID == 1)
+        {
+            <div class="row">
+                <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
+                    <div class="card chart-card">
+                        <div class="card-header">
+                            <h4>
+                                Users
+                                <span class="float-right">
+                                    <button type="button" class="effect-btn btn btn-primary sm-btn" @onclick="(()=>OpenFormComponentPopup(0))">
+                                        Add @_PageTitle
+                                    </button>
+                                </span>
+                            </h4>
+                        </div>
+                        <div class="card-body pb-4">
+                            <RadzenDataGrid @ref="_UserGrid" AllowFiltering="true" AllowColumnResize="true"
+                                            FilterMode="FilterMode.Simple" PageSize="50" AllowPaging="true" AllowSorting="true" Data="@Users" TItem="UserVM" ColumnWidth="300px"
+                                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                            LogicalFilterOperator="LogicalFilterOperator.Or" FilterPopupRenderMode="PopupRenderMode.OnDemand">
+                                <Columns>
+                                    <RadzenDataGridColumn TItem="UserVM" Property="FullName" Title="Name" />
+                                    <RadzenDataGridColumn TItem="UserVM" Property="EmailAddress" Title="Email" />
+                                    <RadzenDataGridColumn TItem="UserVM" Title="Role">
+                                        <Template Context="data">
+                                            <label class="mb-0 ml-2 badge badge-primary" title="" data-original-title="@data.Role.Title">@data.Role.Title</label>
+                                        </Template>
+                                    </RadzenDataGridColumn>
+                                    <RadzenDataGridColumn TItem="UserVM" Title="Action" Sortable="false" Filterable="false" Width="200px">
+                                        <Template Context="data">
+                                            <button type="button" class="effect-btn btn btn-primary sm-btn" @onclick="(()=>OpenFormComponentPopup(data.UserID))"
+                                                    data-bs-toggle="tooltip" data-bs-placement="top" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            @if (_RoleID == 1)
+                                            {
+                                                <button type="button" class="effect-btn btn btn-danger sm-btn ml-2" @onclick="(()=>Delete(data.UserID))"
+                                                        data-toggle="tooltip" data-placement="top" title="Delete">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            }
+                                        </Template>
+                                    </RadzenDataGridColumn>
+                                </Columns>
+                            </RadzenDataGrid>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <NotAuthorizedComponent />
+        }
+    </Authorized>
+    <NotAuthorized>
+        <NotAuthorizedComponent />
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private string _PageTitle { get; set; } = "User";
+    ResponseBaseModel<UserVMListRsp> ResponseBaseModel = new ResponseBaseModel<UserVMListRsp>();
+    public List<UserVM> Users { get; set; } = new List<UserVM>();
+    RadzenDataGrid<UserVM> _UserGrid;
+    //On Init
+    protected override async Task OnInitializedAsync()
+    {
+        ResponseBaseModel = await HttpHelper.GetRequest<UserVMListRsp>(_HttpClientFactory, "User");
+        if (ResponseBaseModel.ResponseObject.VMResponse.Any())
+        {
+            Users = ResponseBaseModel.ResponseObject.VMResponse.Where(r => r.RoleID != 1).ToList();
+        }
+    }
+    //Open Add / Update Popup
+    public async Task OpenFormComponentPopup(int UserID)
+    {
+        var popup = await _DialogService.OpenAsync<UserFormComponent>($"{_PageTitle}",
+                 new Dictionary<string, object>() { { "UserID", UserID + "" } },
+                 new DialogOptions() { Width = "700px", Resizable = true, Draggable = true });
+        ResponseBaseModel = await HttpHelper.GetRequest<UserVMListRsp>(_HttpClientFactory, "User");
+        if (ResponseBaseModel.ResponseObject.VMResponse.Any())
+        {
+            Users = ResponseBaseModel.ResponseObject.VMResponse.Where(r => r.RoleID != 1).ToList();
+        }
+    }
+    //Delete
+    async Task Delete(int id)
+    {
+        var confirmation = await _DialogService.Confirm($"Are you sure you want to delete this {_PageTitle}?", $"Delete {_PageTitle}", new ConfirmOptions() { OkButtonText = "Yes", CancelButtonText = "No" });
+        if (confirmation == true)
+        {
+            ResponseBaseModel = await HttpHelper.GetRequest<UserVMListRsp>(_HttpClientFactory, $"User/Delete/{id}");
+            if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                Users.Remove(Users.FirstOrDefault(x => x.UserID == id));
+                Users = Users.ToList();
+                _NotificationHelper.Message(NotificationSeverity.Warning, "Deleted", $"{ResponseBaseModel.Message}");
+                ResponseBaseModel = await HttpHelper.GetRequest<UserVMListRsp>(_HttpClientFactory, "User");
+                if (ResponseBaseModel.ResponseObject.VMResponse.Any())
+                {
+                    Users = ResponseBaseModel.ResponseObject.VMResponse.Where(r => r.RoleID != 1).ToList();
+                }
+            }
+            else if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Warning, "Error", $"{ResponseBaseModel.Message}");
+            }
+            else
+            {
+                _NotificationHelper.Message(NotificationSeverity.Warning, "Error", $"{ResponseBaseModel.Message}");
+            }
+        }
+    }
+}
+

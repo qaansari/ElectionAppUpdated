@@ -1,0 +1,139 @@
+﻿@page "/candidateconstituency/{CandidateConstituencyID}"
+@inject IHttpClientFactory _HttpClientFactory
+@inject NotificationHelper _NotificationHelper
+@inject DialogService _DialogService
+@if (!isLoading)
+{
+    <RadzenTemplateForm TItem="CandidateConstituencyVM" Data="@Model" Submit="@Create">
+        <div class="row">
+            <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
+                <div class="form-group">
+                    <label class="col-form-label">Assembly Type <span class="text-danger">*</span></label>
+                    <RadzenDropDown Name="AssemblyType" TValue="int" class="form-control" Placeholder="Select an Assembly Type"
+                                    AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Data="@AssemblyTypes" TextProperty="Title" ValueProperty="AssemblyTypeID" @bind-Value="Model.AssemblyTypeID" />
+                    <RadzenNumericRangeValidator Min="1" Component="AssemblyType" Text="This field is required" Popup="@_popup" />
+                </div>
+            </div>
+            <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
+                <div class="form-group">
+                    <label class="col-form-label">Constituency <span class="text-danger">*</span></label>
+                    <RadzenDropDown Name="Const" TValue="int" class="form-control" Placeholder="Select a Constituency"
+                                    AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Data="@Constituencies" TextProperty="FullConstituencyEnglishName" ValueProperty="ConstituencyID" @bind-Value="Model.ConstituencyID" />
+                    <RadzenNumericRangeValidator Min="1" Component="Const" Text="This field is required" Popup="@_popup" />
+                </div>
+            </div>
+            <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
+                <div class="form-group">
+                    <label class="col-form-label">Candidate <span class="text-danger">*</span></label>
+                    <RadzenDropDown Name="Candidates" TValue="List<int>" class="form-control" Placeholder="Select Candidates"
+                                    AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                    Data="@Candidates" TextProperty="Name" ValueProperty="CandidateID" @bind-Value="Model.MultipleCandidateIDs" Multiple="true"
+                                    Chips="true" />
+                </div>
+            </div>
+            <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
+                <div class="form-group">
+                    <button type="submit" class="effect-btn btn btn-primary sm-btn">
+                        Save
+                    </button>
+                </div>
+            </div>
+        </div>
+    </RadzenTemplateForm>
+}
+else
+{
+    <div class="loader">
+        <div class="spinner">
+            <img src="assets/images/loader.gif" alt="" />
+        </div>
+    </div>
+}
+@code {
+    [Parameter]
+    public string CandidateConstituencyID { get; set; }
+    bool _popup = true;
+    ResponseBaseModel<CandidateVMListRsp> CandidateResponseBaseModel = new ResponseBaseModel<CandidateVMListRsp>();
+    ResponseBaseModel<ConstituencyVMListRsp> ConstituencyResponseBaseModel = new ResponseBaseModel<ConstituencyVMListRsp>();
+    ResponseBaseModel<AssemblyTypeVMListRsp> AssemblyTypeResponseBaseModel = new ResponseBaseModel<AssemblyTypeVMListRsp>();
+    ResponseBaseModel<CandidateConstituencyVMRsp> ResponseBaseModel = new ResponseBaseModel<CandidateConstituencyVMRsp>();
+    public CandidateConstituencyVM Model { get; set; } = new CandidateConstituencyVM();
+    public List<CandidateVM> Candidates { get; set; } = new List<CandidateVM>();
+    public List<ConstituencyVM> Constituencies { get; set; } = new List<ConstituencyVM>();
+    public List<AssemblyTypeVM> AssemblyTypes { get; set; } = new List<AssemblyTypeVM>();
+    private System.Threading.Timer? timer; // NOTE: THIS LINE OF CODE ADDED
+    public bool isLoading = true;
+    protected override async Task OnInitializedAsync()
+    {
+        if (CandidateConstituencyID == "0")
+        {
+            isLoading = false;
+        }
+        CandidateResponseBaseModel = await HttpHelper.GetRequest<CandidateVMListRsp>(_HttpClientFactory, "Candidate");
+        if (CandidateResponseBaseModel.ResponseObject.VMResponse.Any())
+        {
+            Candidates = CandidateResponseBaseModel.ResponseObject.VMResponse;
+        }
+        AssemblyTypeResponseBaseModel = await HttpHelper.GetRequest<AssemblyTypeVMListRsp>(_HttpClientFactory, "AssemblyType");
+        if (AssemblyTypeResponseBaseModel.ResponseObject.VMResponse.Any())
+        {
+            AssemblyTypes = AssemblyTypeResponseBaseModel.ResponseObject.VMResponse;
+        }
+        ConstituencyResponseBaseModel = await HttpHelper.GetRequest<ConstituencyVMListRsp>(_HttpClientFactory, "Constituency");
+        if (ConstituencyResponseBaseModel.ResponseObject.VMResponse.Any())
+        {
+            Constituencies = ConstituencyResponseBaseModel.ResponseObject.VMResponse;
+        }
+        if (CandidateConstituencyID != "0")
+        {
+            timer = new System.Threading.Timer(async (object? stateInfo) =>
+     {
+         isLoading = false;
+         timer.Dispose();
+         this.InvokeAsync(() => this.StateHasChanged()); // NOTE: MUST CALL StateHasChanged() BECAUSE THIS IS TRIGGERED BY A TIMER INSTEAD OF A USER EVENT
+     }, new System.Threading.AutoResetEvent(false), 3000, 3000); // fire every 3000 milliseconds
+            ResponseBaseModel = await HttpHelper.GetRequest<CandidateConstituencyVMRsp>(_HttpClientFactory, $"CandidateConstituency/{CandidateConstituencyID}");
+            if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                Model = ResponseBaseModel.ResponseObject.VMResponse;
+            }
+        }
+    }
+    async Task Create()
+    {
+        if (CandidateConstituencyID == "0")
+        {
+            ResponseBaseModel = await HttpHelper.PostRequest<CandidateConstituencyVM, CandidateConstituencyVMRsp>(_HttpClientFactory, "CandidateConstituency", Model);
+            if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Success, "Added", $"{ResponseBaseModel.Message}");
+                _DialogService.Close(Model);
+            }
+            else if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Error, "Conflict", $"{ResponseBaseModel.Message}");
+            }
+            else
+            {
+                _NotificationHelper.Message(NotificationSeverity.Error, "Error", $"{ResponseBaseModel.Message}");
+            }
+        }
+        else
+        {
+            ResponseBaseModel = await HttpHelper.PostRequest<CandidateConstituencyVM, CandidateConstituencyVMRsp>(_HttpClientFactory, "CandidateConstituency", Model, isUpdateRequest: true);
+            if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Success, "Updated", $"{ResponseBaseModel.Message}");
+                _DialogService.Close(Model);
+            }
+            else if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Error, "Conflict", $"{ResponseBaseModel.Message}");
+            }
+            else
+            {
+                _NotificationHelper.Message(NotificationSeverity.Error, "Error", $"{ResponseBaseModel.Message}");
+            }
+        }
+    }
+}

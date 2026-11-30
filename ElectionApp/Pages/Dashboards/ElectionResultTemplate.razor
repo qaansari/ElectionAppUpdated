@@ -1,0 +1,206 @@
+﻿@page "/resulttemplate/{ElectionTemplateID}"
+@inject IHttpClientFactory _HttpClientFactory
+@inject NotificationHelper _NotificationHelper
+@inject DialogService _DialogService
+@inject IJSRuntime JSRuntime
+@if (Candidates != null && Candidates.Count > 0)
+{
+    <div class="row">
+        <div class="col-md-12">
+            <table class="table table-dark mb-2">
+                <thead>
+                    <tr>
+                        <th scope="col">Candidate</th>
+                        <th scope="col">Votes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Candidates)
+                    {
+                        <tr>
+                            <td>@(item.Name)</td>
+                            <td>@(item.NoOfVotes)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+@if (Model.ResultTemplates != null && Model.ResultTemplates.Any())
+{
+    <div class="mb-4">
+        @if (Model.TotalPollingStations != 0 && Model.ResultPollingStations != 0)
+        {
+            <p class="text-muted fw-bold fs-18 mb-2">
+                <span class="pollingStationBtn mr-2">
+                    <button type="button" class="effect-btn btn btn-primary sm-btn"
+                            data-bs-toggle="tooltip" data-bs-placement="top" title="Copy"
+                            @onclick="(()=>CopyTickersToClipboard(2))">
+                        <i class="fas fa-copy"></i>
+                    </button>
+                </span>
+                <span id="pollingStationText">
+                    <span>@Model.AssemblyTypeShortUrduName @Model.FullConstituencyUrduName</span>
+                    <span>:</span>
+                    <span>
+                        @(Model.TotalPollingStations) پولنگ اسٹیشنز میں سے @(Model.ResultPollingStations) کے غیرسرکاری غیرحتمی نتائج موصول
+                    </span>
+                </span>
+            </p>
+        }
+        @foreach (var candidate in Candidates)
+        {
+            <p class="text-muted fw-bold fs-18 mb-2">
+                @if (candidate.IsLeading && !candidate.IsWinner)
+                {
+                    <span class="leadingBtn mr-2">
+                        <button type="button" class="effect-btn btn btn-primary sm-btn"
+                                data-bs-toggle="tooltip" data-bs-placement="top" title="Copy"
+                                @onclick="(()=>CopyTickersToClipboard(0))">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </span>
+                    <span id="leadingText">
+                        <span>@Model.AssemblyTypeShortUrduName @Model.FullConstituencyUrduName</span>
+                        <span>:</span>
+                        <span>
+                            @candidate.PartyUrduName
+                            @if (candidate.Gender == "Male")
+                            {
+                                <span> کے </span>
+                            }
+                            else
+                            {
+                                <span> کی </span>
+                            }
+                            @candidate.UrduName @candidate.NoOfVotes
+                            ووٹ لے کر آگے، غیرحتمی غیر سرکاری نتائج
+                        </span>
+                    </span>
+                }
+                else if (candidate.IsLeading && candidate.IsWinner)
+                {
+                    <span class="WinnerBtn mr-2">
+                        <button type="button" class="effect-btn btn btn-primary sm-btn"
+                                data-bs-toggle="tooltip" data-bs-placement="top" title="Copy"
+                                @onclick="(()=>CopyTickersToClipboard(3))">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </span>
+                    <span id="WinningText">
+                        <span>@Model.AssemblyTypeShortUrduName @Model.FullConstituencyUrduName</span>
+                        <span>:</span>
+                        <span>
+                            @candidate.PartyUrduName
+                            @if (candidate.Gender == "Male")
+                            {
+                                <span> کے </span>
+                            }
+                            else
+                            {
+                                <span> کی </span>
+                            }
+                            @candidate.UrduName @candidate.NoOfVotes
+                            ووٹ لے کر کامیاب، غیرحتمی غیر سرکاری نتائج
+                        </span>
+                    </span>
+                }
+                else if (candidate.IsRunnerUp)
+                {
+                    <span class="runnerUpBtn mr-2">
+                        <button type="button" class="effect-btn btn btn-primary sm-btn"
+                                data-bs-toggle="tooltip" data-bs-placement="top" title="Copy"
+                                @onclick="(()=>CopyTickersToClipboard(1))">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </span>
+                    <span id="runnerUpText">
+                        <span>@Model.AssemblyTypeShortUrduName @Model.FullConstituencyUrduName</span>
+                        <span>:</span>
+                        <span>
+                            @candidate.PartyUrduName
+                            @if (candidate.Gender == "Male")
+                            {
+                                <span> کے </span>
+                            }
+                            else
+                            {
+                                <span> کی </span>
+                            }
+                            @candidate.UrduName @candidate.NoOfVotes
+                            ووٹ لے کردوسرے نمبر پر، غیرحتمی غیر سرکاری نتائج
+                        </span>
+                    </span>
+                }
+
+            </p>
+        }
+    </div>
+}
+@code {
+    [Parameter]
+    public string ElectionTemplateID { get; set; }
+    ResponseBaseModel<ElectionTemplateVMRsp> ElectionTemplateResponseBaseModel = new ResponseBaseModel<ElectionTemplateVMRsp>();
+    ResponseBaseModel<CandidateVMListRsp> ResultTemplateListResponseBaseModel = new ResponseBaseModel<CandidateVMListRsp>();
+    ResponseBaseModel<CandidateVMListRsp> CandidateResponseBaseModel = new ResponseBaseModel<CandidateVMListRsp>();
+    ResponseBaseModel<ResultTemplateVMListRsp> ResultTemplateResponseBaseModel = new ResponseBaseModel<ResultTemplateVMListRsp>();
+    public List<CandidateVM> Candidates { get; set; } = new List<CandidateVM>();
+    private CandidateVM selectedCandidate { get; set; }
+    private int SelectedCandidateID { get; set; } = 0;
+    bool _popup = true;
+    public ElectionTemplateVM Model { get; set; } = new ElectionTemplateVM();
+    public ResultTemplateVMReq ResultTemplateModel { get; set; } = new ResultTemplateVMReq();
+    protected override async Task OnInitializedAsync()
+    {
+        if (ElectionTemplateID != "0")
+        {
+
+            ElectionTemplateResponseBaseModel = await HttpHelper.GetRequest<ElectionTemplateVMRsp>(_HttpClientFactory, $"ElectionTemplate/{ElectionTemplateID}", IsJwtRequired: false);
+            ResultTemplateListResponseBaseModel = await HttpHelper.GetRequest<CandidateVMListRsp>(_HttpClientFactory, $"ElectionTemplate/GetResultTemplateForElectionTemplate/{ElectionTemplateID}", IsJwtRequired: false);
+            Model = ElectionTemplateResponseBaseModel.ResponseObject.VMResponse;
+            if (ResultTemplateListResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                Candidates = ResultTemplateListResponseBaseModel.ResponseObject.VMResponse.OrderByDescending(x => x.IsLeading).ToList();
+            }
+            else
+            {
+                if (Model.Candidates != null && Model.Candidates.Count > 0)
+                {
+                    Candidates = Model.Candidates.ToList();
+                }
+                else
+                {
+                    Candidates = new List<CandidateVM>();
+                }
+            }
+            if (ElectionTemplateResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                Model = ElectionTemplateResponseBaseModel.ResponseObject.VMResponse;
+            }
+        }
+    }
+    //Add OR Update Result Template
+    private async Task CopyTickersToClipboard(int TabIndex)
+    {
+        string spanId = "";
+        if (TabIndex == 0)
+        {
+            spanId = "leadingText";
+        }
+        else if (TabIndex == 1)
+        {
+            spanId = "runnerUpText";
+        }
+        else if (TabIndex == 2)
+        {
+            spanId = "pollingStationText";
+        }
+        else if (TabIndex == 3)
+        {
+            spanId = "WinningText";
+        }
+        await JSRuntime.InvokeVoidAsync("copyToClipboard", $"{spanId}");
+        _NotificationHelper.Message(NotificationSeverity.Success, "Copied", "Text copied to clipboard");
+    }
+}

@@ -1,0 +1,239 @@
+﻿@page "/templatedetail/{ElectionTemplateID}"
+@inject IHttpClientFactory _HttpClientFactory
+@inject IJSRuntime JSRuntime
+@inject NotificationHelper _NotificationHelper
+@if (Model != null)
+{
+    <hr />
+    <div class="row">
+        <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12 d-flex justify-content-center">
+            <div class="btn-group">
+                <button class="btn-outline primary-outline sm-btn flat-btn detail_btnGroup_Element @(IsUrduTabOpened?"active":"")" type="button" data-original-title="" title="" @onclick="(()=>HandleTabClick(0))">Urdu</button>
+                <button class="btn-outline primary-outline sm-btn flat-btn detail_btnGroup_Element @(IsEnglishTabOpened?"active":"")" type="button" data-original-title="" title="" @onclick="(()=>HandleTabClick(1))">English</button>
+            </div>
+        </div>
+    </div>
+    <div class="row mt-3">
+        <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
+            <!--Urdu Text Starts-->
+            <p class="text-right fs-18 @(IsEnglishTabOpened?"d-none":"")" id="UrduContentToCopy">
+                @(Model.AssemblyTypeUrduName) حلقہ : @(Model.AssemblyTypeShortUrduName) @(Model.FullConstituencyUrduName)
+                <br />
+                @if (!string.IsNullOrEmpty(Model.PartyNameCandidateNameUrdu))
+                {
+                    if (Model.PartyNameCandidateNameUrdu.Contains(","))
+                    {
+                        foreach (var (_partyCandidateName, index) in Model.PartyNameCandidateNameUrdu.Split(",").Select((value, index) => (value, index)))
+                        {
+                            var _pn = _partyCandidateName.Split("~")[0];
+                            var _cn = _partyCandidateName.Split("~")[1];
+                            <span>
+                                <span>
+                                    <strong>@(_pn)</strong>
+                                    @if (_cn.Split("_")[1] == "Male")
+                                    {
+                                        <span> کے </span>
+                                    }
+                                    else
+                                    {
+                                        <span> کی </span>
+                                    }
+                                    <strong>@(_cn.Split("_")[0])</strong>
+                                </span>
+                                @if (index != Model.PartyNameCandidateNameUrdu.Split(",").Count() - 1)
+                                {
+                                    <span>
+                                        بمقابلہ
+                                    </span>
+                                }
+                                <br />
+                            </span>
+                            <!-- Your other HTML content for each iteration -->
+                        }
+                    }
+                    else
+                    {
+                        var _pn = Model.PartyNameCandidateNameUrdu.Split("~")[0];
+                        var _cn = Model.PartyNameCandidateNameUrdu.Split("~")[1];
+                        <span>
+                            <strong>@(_pn)</strong>
+
+                            @if (_cn.Split("_")[1] == "Male")
+                            {
+                                <span>کے</span>
+                            }
+                            else
+                            {
+                                <span>کی</span>
+                            }
+                            <strong>@(_cn.Split("_")[0])</strong>
+                        </span>
+                    }
+                }
+                <br />
+                @(Model.TotalPopulation) : آبادی
+                <br />
+                حلقہ کے مسائل : @(Model.MajorIssues)
+                <br />
+                @(Model.TotalNoOfVoters) : ووٹرز
+                <br />
+                @(Model.NoOfMaleVoters) : مرد ووٹرز
+                <br />
+                @(Model.NoOfFemaleVoters) : خواتین ووٹرز
+                <br />
+                گزشتہ الیکشن کی تفصیلات  : @(Model.LastElectionDetails)
+            </p>
+            <!--Urdu Text Ends-->
+            <!--English Text Starts-->
+            <p class="text-left fs-18 @(IsUrduTabOpened?"d-none":"")" id="EnglishContentToCopy">
+                @(Model.AssemblyTypeEnglishName) Constituency : @(Model.AssemblyTypeShortEnglishName) @(Model.FullConstituencyEnglishName)
+                <br />
+                @if (!string.IsNullOrEmpty(Model.PartyNameCandidateNameEnglish))
+                {
+                    if (Model.PartyNameCandidateNameEnglish.Contains(","))
+                    {
+                        @foreach (var (_partyCandidateName, index) in Model.PartyNameCandidateNameEnglish.Split(",").Select((value, index) => (value, index)))
+                        {
+                            var _pn = _partyCandidateName.Split("~")[0];
+                            var _cn = _partyCandidateName.Split("~")[1];
+                            <span>
+                                <strong>@(_cn)</strong> of
+                                <strong>@(_pn)</strong>
+                                <br />
+                            </span>
+                            <!-- Your other HTML content for each iteration -->
+                            @if (index != Model.PartyNameCandidateNameEnglish.Split(",").Count() - 1)
+                            {
+                                <span>
+                                    VS
+                                </span>
+                            }
+                        }
+                    }
+                    else
+                    {
+                        var _pn = Model.PartyNameCandidateNameEnglish.Split("~")[0];
+                        var _cn = Model.PartyNameCandidateNameEnglish.Split("~")[1];
+                        <span>
+                            <strong>@(_cn)</strong> of
+                            <strong>@(_pn)</strong>
+                        </span>
+                    }
+                }
+                <br />
+                Population : @(Model.TotalPopulation)
+                <br />
+                Constituency Major Issues : @(Model.MajorIssues)
+                <br />
+                Voters : @(Model.TotalNoOfVoters)
+                <br />
+                Male Voters  : @(Model.NoOfMaleVoters)
+                <br />
+                Female Voters : @(Model.NoOfFemaleVoters)
+                <br />
+                Last Election Details : @(Model.LastElectionDetails)
+            </p>
+            <div class="d-flex justify-content-center mt-4">
+                @if (Model.CandidateImages != null)
+                {
+                    @if (Model.CandidateImages.Contains(","))
+                    {
+                        @foreach (var _img in Model.CandidateImages.Split(","))
+                        {
+                            var ImageURL = _img.Split("___")[1];
+                            var Gender = _img.Split("___")[0];
+                            @if (ImageURL == "default-user.png")
+                            {
+                                var dname = ImageURL.Split('.')[0];
+                                var ext = ImageURL.Split('.')[1];
+                                var URL = $"{dname}-{Gender}.{ext}";
+                                <img src="assets/images/@(URL)" class="rounded-circle candidate_preview_img ml-2" alt="@(ImageURL)" />
+                            }
+                            else
+                            {
+                                <img src="CandidateImages/@ImageURL" class="rounded-circle candidate_preview_img ml-2" alt="@(ImageURL)" />
+                            }
+                        }
+                    }
+                    else if (!string.IsNullOrEmpty(Model.CandidateImages)
+                    && Model.CandidateImages.Split("___")[1] == "default-user.png")
+                    {
+                        var ImageUrl = Model.CandidateImages.Split("___")[1];
+                        var Gender = Model.CandidateImages.Split("___")[0];
+                        if (ImageUrl == "default-user.png")
+                        {
+                            var dname = ImageUrl.Split('.')[0];
+                            var ext = ImageUrl.Split('.')[1];
+                            var URL = $"{dname}-{Gender}.{ext}";
+                            <img src="assets/images/@(URL)" class="rounded-circle candidate_preview_img ml-2" alt="@(ImageUrl)" />
+                        }
+
+                    }
+                    else if(!string.IsNullOrEmpty(Model.CandidateImages))
+                    {
+                        var ImageUrl = Model.CandidateImages.Split("___")[1];
+                        <img src="CandidateImages/@ImageUrl" class="rounded-circle candidate_preview_img ml-2" alt="@(ImageUrl)" />
+                    }
+                }
+
+            </div>
+            <!--English Text Ends-->
+
+        </div>
+    </div>
+    <div class="row  mt-4">
+        <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
+            <button type="button" class="effect-btn btn btn-primary sm-btn english_txt_copy_btn @(IsEnglishTabOpened?"":"d-none")" @onclick="CopyEnglishTextToClipboard">
+                Copy
+            </button>
+            <button type="button" class="effect-btn btn btn-primary sm-btn urdu_txt_copy_btn  @(IsUrduTabOpened?"":"d-none")" @onclick="CopyUrduTextToClipboard">
+                Copy
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string ElectionTemplateID { get; set; }
+    ResponseBaseModel<ElectionTemplateVMRsp> ResponseBaseModel = new ResponseBaseModel<ElectionTemplateVMRsp>();
+    public ElectionTemplateVM Model { get; set; } = new ElectionTemplateVM();
+    private bool IsEnglishTabOpened = false;
+    private bool IsUrduTabOpened = true;
+    protected override async Task OnInitializedAsync()
+    {
+        if (ElectionTemplateID != "0")
+        {
+            ResponseBaseModel = await HttpHelper.GetRequest<ElectionTemplateVMRsp>(_HttpClientFactory, $"ElectionTemplate/{ElectionTemplateID}", IsJwtRequired: false);
+            if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                Model = ResponseBaseModel.ResponseObject.VMResponse;
+            }
+        }
+    }
+    //Copu Urdu Text Fn
+    private async Task CopyUrduTextToClipboard()
+    {
+        await JSRuntime.InvokeVoidAsync("copyToClipboard", $"UrduContentToCopy");
+        _NotificationHelper.Message(NotificationSeverity.Success, "Copied", "Text copied to clipboard");
+    }
+    //Copu English Text Fn
+    private async Task CopyEnglishTextToClipboard()
+    {
+        await JSRuntime.InvokeVoidAsync("copyToClipboard", $"EnglishContentToCopy");
+        _NotificationHelper.Message(NotificationSeverity.Success, "Copied", "Text copied to clipboard");
+    }
+    private async Task HandleTabClick(int tabIndex)
+    {
+        if (tabIndex == 0)
+        {
+            IsEnglishTabOpened = false;
+            IsUrduTabOpened = true;
+        }
+        else
+        {
+            IsUrduTabOpened = false;
+            IsEnglishTabOpened = true;
+        }
+    }
+}

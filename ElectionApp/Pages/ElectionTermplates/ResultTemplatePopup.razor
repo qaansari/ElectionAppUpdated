@@ -1,0 +1,317 @@
+﻿@page "/result/{ElectionTemplateID}"
+@inject IHttpClientFactory _HttpClientFactory
+@inject NotificationHelper _NotificationHelper
+@inject DialogService _DialogService
+@inject IJSRuntime JSRuntime
+<div class="row">
+    <div class="col-md-4">
+        <div class="form-group">
+            <label class="col-form-label">Total Voters</label>
+            <h6>@(Model.TotalNoOfVoters)</h6>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="form-group">
+            <label class="col-form-label">Total Polling Stations <span class="text-danger">*</span></label>
+            <RadzenNumeric Name="TPS" class="border_bottom_only" Placeholder="Enter Total No. Of Polling Stations" @bind-Value="Model.TotalPollingStations" ShowUpDown="false" />
+            <RadzenNumericRangeValidator Min="1" Component="TPS" Text="This field is required" Popup="@_popup" />
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="form-group">
+            <label class="col-form-label">Resulting Stations <span class="text-danger">*</span></label>
+            <RadzenNumeric Name="RPS" class="border_bottom_only" Placeholder="Enter No. Of Resulting Polling Stations" @bind-Value="Model.ResultPollingStations" ShowUpDown="false" />
+            <RadzenNumericRangeValidator Min="1" Component="RPS" Text="This field is required" Popup="@_popup" />
+        </div>
+    </div>
+</div>
+<div class="row">
+    <h5 class="mb-3 col-md-4">
+        Candidates
+    </h5>
+    <h5 class="mb-3 col-md-4">
+        Votes
+    </h5>
+    <h5 class="mb-3 col-md-2">
+        Win
+    </h5>
+</div>
+<RadzenTemplateForm TItem="ResultTemplateVMReq" Data="@ResultTemplateModel" Submit="@AddOrUpdateResultTemplate">
+
+    @foreach (var candidate in Candidates)
+    {
+        <div class="row mt-4">
+            <div class="col-md-4">
+                <p class="text-secondary">@candidate.Name</p>
+            </div>
+            <div class="col-md-4">
+                <RadzenNumeric Name="NoOfVotes" class="border_bottom_only" Placeholder="Enter No. Of Votes" @bind-Value="candidate.NoOfVotes" ShowUpDown="false" />
+                <RadzenNumericRangeValidator Min="1" Component="NoOfVotes" Text="This field is required" Popup="@_popup" />
+            </div>
+            <div class="col-md-2">
+                <input type="checkbox" class="form-check-input ml-2" @onchange="() => SetSelectedCandidate(candidate)" checked="@Equals(selectedCandidate, candidate.CandidateID)" />
+            </div>
+            @if (candidate.IsWinner)
+            {
+                <div class="col-md-2">
+                    <label class="mb-0 badge badge-success">Winner</label>
+                    <label class="mb-0 badge badge-danger ml-1 cursor-pointer"
+                           @onclick="()=>RemoveWiningCandidate(Convert.ToInt32(ElectionTemplateID),candidate.CandidateID)"
+                           data-bs-toggle="tooltip" data-bs-placement="top" title="Remove">
+                        <i class="fas fa-times"></i>
+                    </label>
+
+                </div>
+            }
+        </div>
+    }
+    <div class="row mt-4">
+        <div class="col-md-8">
+            <div class="form-group float-right">
+                <label class="col-form-label"></label>
+                <button type="submit" class="effect-btn btn btn-primary sm-btn mr-50">
+                    Save
+                </button>
+            </div>
+        </div>
+    </div>
+</RadzenTemplateForm>
+<div class="border_bottom_only mb-4 w-100"></div>
+@if (Model.ResultTemplates != null && Model.ResultTemplates.Any())
+{
+    <div class="mb-4">
+        @if (Model.TotalPollingStations != 0 && Model.ResultPollingStations != 0)
+        {
+            <p class="text-muted fw-bold fs-18 mb-2">
+                <span class="pollingStationBtn mr-2">
+                    <button type="button" class="effect-btn btn btn-primary sm-btn"
+                            data-bs-toggle="tooltip" data-bs-placement="top" title="Copy"
+                            @onclick="(()=>CopyTickersToClipboard(2))">
+                        <i class="fas fa-copy"></i>
+                    </button>
+                </span>
+                <span id="pollingStationText">
+                    <span>@Model.AssemblyTypeShortUrduName @Model.FullConstituencyUrduName</span>
+                    <span>:</span>
+                    <span>
+                        @(Model.TotalPollingStations) پولنگ اسٹیشنز میں سے @(Model.ResultPollingStations) کے غیرسرکاری غیرحتمی نتائج موصول
+                    </span>
+                </span>
+            </p>
+        }
+        @foreach (var candidate in Candidates)
+        {
+            <p class="text-muted fw-bold fs-18 mb-2">
+                @if (candidate.IsLeading && !candidate.IsWinner)
+                {
+                    <span class="leadingBtn mr-2">
+                        <button type="button" class="effect-btn btn btn-primary sm-btn"
+                                data-bs-toggle="tooltip" data-bs-placement="top" title="Copy"
+                                @onclick="(()=>CopyTickersToClipboard(0))">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </span>
+                    <span id="leadingText">
+                        <span>@Model.AssemblyTypeShortUrduName @Model.FullConstituencyUrduName</span>
+                        <span>:</span>
+                        <span>
+                            @candidate.PartyUrduName
+                            @if (candidate.Gender == "Male")
+                            {
+                                <span> کے </span>
+                            }
+                            else
+                            {
+                                <span> کی </span>
+                            }
+                            @candidate.UrduName @candidate.NoOfVotes
+                            ووٹ لے کر آگے، غیرحتمی غیر سرکاری نتائج
+                        </span>
+                    </span>
+                }
+                else if (candidate.IsLeading && candidate.IsWinner)
+                {
+                    <span class="WinnerBtn mr-2">
+                        <button type="button" class="effect-btn btn btn-primary sm-btn"
+                                data-bs-toggle="tooltip" data-bs-placement="top" title="Copy"
+                                @onclick="(()=>CopyTickersToClipboard(3))">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </span>
+                    <span id="WinningText">
+                        <span>@Model.AssemblyTypeShortUrduName @Model.FullConstituencyUrduName</span>
+                        <span>:</span>
+                        <span>
+                            @candidate.PartyUrduName
+                            @if (candidate.Gender == "Male")
+                            {
+                                <span> کے </span>
+                            }
+                            else
+                            {
+                                <span> کی </span>
+                            }
+                            @candidate.UrduName @candidate.NoOfVotes
+                            ووٹ لے کر کامیاب، غیرحتمی غیر سرکاری نتائج
+                        </span>
+                    </span>
+                }
+                else if (candidate.IsRunnerUp)
+                {
+                    <span class="runnerUpBtn mr-2">
+                        <button type="button" class="effect-btn btn btn-primary sm-btn"
+                                data-bs-toggle="tooltip" data-bs-placement="top" title="Copy"
+                                @onclick="(()=>CopyTickersToClipboard(1))">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </span>
+                    <span id="runnerUpText">
+                        <span>@Model.AssemblyTypeShortUrduName @Model.FullConstituencyUrduName</span>
+                        <span>:</span>
+                        <span>
+                            @candidate.PartyUrduName  
+                            @if (candidate.Gender == "Male")
+                            {
+                                <span> کے </span>
+                            }
+                            else
+                            {
+                                <span> کی </span>
+                            } 
+                            @candidate.UrduName @candidate.NoOfVotes
+                            ووٹ لے کردوسرے نمبر پر، غیرحتمی غیر سرکاری نتائج
+                        </span>
+                    </span>
+                }
+
+            </p>
+        }
+    </div>
+}
+@code {
+    [Parameter]
+    public string ElectionTemplateID { get; set; }
+    ResponseBaseModel<ElectionTemplateVMRsp> ElectionTemplateResponseBaseModel = new ResponseBaseModel<ElectionTemplateVMRsp>();
+    ResponseBaseModel<CandidateVMListRsp> ResultTemplateListResponseBaseModel = new ResponseBaseModel<CandidateVMListRsp>();
+    ResponseBaseModel<CandidateVMListRsp> CandidateResponseBaseModel = new ResponseBaseModel<CandidateVMListRsp>();
+    ResponseBaseModel<ResultTemplateVMListRsp> ResultTemplateResponseBaseModel = new ResponseBaseModel<ResultTemplateVMListRsp>();
+    public List<CandidateVM> Candidates { get; set; } = new List<CandidateVM>();
+    private CandidateVM selectedCandidate { get; set; }
+    private int SelectedCandidateID { get; set; } = 0;
+    bool _popup = true;
+    public ElectionTemplateVM Model { get; set; } = new ElectionTemplateVM();
+    public ResultTemplateVMReq ResultTemplateModel { get; set; } = new ResultTemplateVMReq();
+    void SetSelectedCandidate(CandidateVM candidate)
+    {
+        selectedCandidate = candidate;
+        if (selectedCandidate != null)
+        {
+            SelectedCandidateID = selectedCandidate.CandidateID;
+        }
+    }
+    protected override async Task OnInitializedAsync()
+    {
+        if (ElectionTemplateID != "0")
+        {
+
+            ElectionTemplateResponseBaseModel = await HttpHelper.GetRequest<ElectionTemplateVMRsp>(_HttpClientFactory, $"ElectionTemplate/{ElectionTemplateID}");
+            ResultTemplateListResponseBaseModel = await HttpHelper.GetRequest<CandidateVMListRsp>(_HttpClientFactory, $"ElectionTemplate/GetResultTemplateForElectionTemplate/{ElectionTemplateID}");
+            Model = ElectionTemplateResponseBaseModel.ResponseObject.VMResponse;
+            if (ResultTemplateListResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                Candidates = ResultTemplateListResponseBaseModel.ResponseObject.VMResponse.OrderByDescending(x => x.IsLeading).ToList();
+            }
+            else
+            {
+                if (Model.Candidates != null && Model.Candidates.Count > 0)
+                {
+                    Candidates = Model.Candidates.ToList();
+                }
+                else
+                {
+                    Candidates = new List<CandidateVM>();
+                }
+            }
+            if (ElectionTemplateResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                Model = ElectionTemplateResponseBaseModel.ResponseObject.VMResponse;
+
+            }
+        }
+    }
+    //Add OR Update Result Template
+    async Task AddOrUpdateResultTemplate()
+    {
+
+        var resultTemplates = Candidates.Select(candidate => new ResultTemplateVM
+            {
+                CandidateID = candidate.CandidateID,
+                CandidateName = candidate.Name,
+                NoOfVotes = candidate.NoOfVotes,
+                ElectionTemplateID = Convert.ToInt32(ElectionTemplateID),
+                IsWinner = candidate.IsWinner
+            }).ToList();
+        ResultTemplateModel = new ResultTemplateVMReq()
+            {
+                VMRequest = resultTemplates,
+                TotalPollingStations = Model.TotalPollingStations,
+                ResultPollingStations = Model.ResultPollingStations,
+                WinningCandidateID = SelectedCandidateID
+            };
+        ResultTemplateResponseBaseModel = await HttpHelper.PostRequest<ResultTemplateVMReq, ResultTemplateVMListRsp>(_HttpClientFactory, $"ElectionTemplate/AddOrUpdateElectionTemplate", ResultTemplateModel);
+        if (ResultTemplateResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+        {
+            _NotificationHelper.Message(NotificationSeverity.Success, "Updated", $"{ResultTemplateResponseBaseModel.Message}");
+
+        }
+        else
+        {
+            _NotificationHelper.Message(NotificationSeverity.Error, "Error", $"{ResultTemplateResponseBaseModel.Message}");
+        }
+        _DialogService.Close();
+    }
+    private async Task CopyTickersToClipboard(int TabIndex)
+    {
+        string spanId = "";
+        if (TabIndex == 0)
+        {
+            spanId = "leadingText";
+        }
+        else if (TabIndex == 1)
+        {
+            spanId = "runnerUpText";
+        }
+        else if (TabIndex == 2)
+        {
+            spanId = "pollingStationText";
+        }
+        else if (TabIndex == 3)
+        {
+            spanId = "WinningText";
+        }
+        await JSRuntime.InvokeVoidAsync("copyToClipboard", $"{spanId}");
+        _NotificationHelper.Message(NotificationSeverity.Success, "Copied", "Text copied to clipboard");
+    }
+    //Remove Winning Candidate
+    async Task RemoveWiningCandidate(int electionTemplateID, int CandidateID)
+    {
+        var confirmation = await _DialogService.Confirm($"Are you sure you want to remove this candidate as winner?", $"Remove Winning Candidate", new ConfirmOptions() { OkButtonText = "Yes", CancelButtonText = "No" });
+        if (confirmation == true)
+        {
+            var RBM = await HttpHelper.GetRequest<ResultTemplateVMRsp>(_HttpClientFactory, $"ElectionTemplate/RemoveWinner/{electionTemplateID}/{CandidateID}");
+            if (RBM.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Warning, "Removed", $"{RBM.Message}");
+                _DialogService.Close();
+            }
+            else if (RBM.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Warning, "Error", $"{RBM.Message}");
+            }
+            else
+            {
+                _NotificationHelper.Message(NotificationSeverity.Warning, "Error", $"{RBM.Message}");
+            }
+        }
+    }
+}

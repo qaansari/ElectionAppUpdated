@@ -1,0 +1,37 @@
+﻿<div class="row">
+    @if (CandidatesList.Count > 0)
+    {
+        foreach (var _candidatePreview in CandidatesList)
+        {
+            <div class="col-xl-12 col-lg-12 col-md-12">
+                <div class="prooduct-details-box">
+                    <div class="media">
+                        @if (_candidatePreview.ImageURL == "default-user.png")
+                        {
+                            var dname = _candidatePreview.ImageURL.Split('.')[0];
+                            var ext = _candidatePreview.ImageURL.Split('.')[1];
+                            var URL = $"{dname}-{_candidatePreview.Gender}.{ext}";
+                            <img src="assets/images/@(URL)" class="rounded-circle candidate_preview_img" alt="@(_candidatePreview.Name)">
+                        }
+                        else
+                        {
+                            <img src="CandidateImages/@_candidatePreview.ImageURL" class="rounded-circle candidate_preview_img" alt="@(_candidatePreview.Name)">
+                        }
+                        <div class="media-body ms-0">
+                            <div class="product-name">
+                                <div class="text-success candidate_preview_text">@_candidatePreview.Name</div>
+                                @* <div class="text-success candidate_preview_text">@_candidatePreview.UrduName</div> *@
+                                <div class="text-primary">@_candidatePreview.PartyEnglishName</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter]
+    public List<CandidateVM> CandidatesList { get; set; } = new List<CandidateVM>();
+}

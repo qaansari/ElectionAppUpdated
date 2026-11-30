@@ -1,0 +1,257 @@
+﻿@inherits LayoutComponentBase
+@inject IJSRuntime JSRuntime
+@inject AuthenticationStateProvider _AuthenticationStateProvider
+@inject ILocalStorageService _LocalStorageService
+@inject NavigationManager _NavigationManager
+@inject DialogService _DialogService
+<PageTitle>EMS | Dawn Elections</PageTitle>
+<RadzenComponents />
+<AuthorizeView>
+    <Authorized>
+        <!-- Main Body -->
+        <div class="page-wrapper">
+            <!-- Header Start -->
+            <header class="header-wrapper main-header">
+                <div class="header-inner-wrapper">
+                    <div class="header-right">
+                        <div class="header-left">
+                            <div class="header-links">
+                                <a href="javascript:void(0);" class="toggle-btn">
+                                    <span></span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="header-controls">
+                            <div class="user-info-wrapper header-links">
+                                <a href="javascript:void(0);" class="user-info">
+                                    <img src="assets/images/user-generic.png" alt="" class="user-img">
+                                    <div class="blink-animation">
+                                        <span class="blink-circle"></span>
+                                        <span class="main-circle"></span>
+                                    </div>
+                                </a>
+                                <div class="user-info-box">
+                                    <div class="drop-down-header">
+                                        @{
+                                            var _RoleID = Convert.ToInt32(context.User.FindFirst("RoleID").Value);
+                                            var _UserID = Convert.ToInt32(context.User.FindFirst("UserID").Value);
+                                            var _UserName = context.User.FindFirst("FullName").Value;
+                                            var _RoleTitle = context.User.FindFirst("RoleTitle").Value;
+                                        }
+                                        <h4>@_UserName</h4>
+                                        <p>@_RoleTitle</p>
+                                    </div>
+                                    <ul>
+                                        @* <li>
+                                        <a href="profile.html">
+                                        <i class="far fa-edit"></i> Edit Profile
+                                        </a>
+                                        </li>
+                                        <li>
+                                        <a href="setting.html">
+                                        <i class="fas fa-cog"></i> Settings
+                                        </a>
+                                        </li> *@
+                                        <li>
+                                            <a href="javascript:;" @onclick="(()=>OpenChangePasswordFormComponentPopup(_UserID))">
+                                                <i class="far fa-edit"></i> Change Password
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="javascript:;" @onclick="Logout">
+                                                <i class="fas fa-sign-out-alt"></i> logout
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+            <!-- Sidebar Start -->
+            <aside class="sidebar-wrapper">
+                <div class="logo-wrapper">
+                    <a href="dashboard" class="admin-logo">
+                        <img src="assets/images/dawn_news_logo.png" alt="" class="sp_custom_logo">
+                        <img src="assets/images/dawn_news_logo.png" alt="" class="sp_mini_logo">
+                        <h5 class="text-white text-uppercase logo_text">Dawn Elections</h5>
+                    </a>
+                </div>
+                <div class="side-menu-wrap">
+                    <ul class="main-menu">
+                        @* <li>
+                        <a href="/dashboard" class="active">
+                        <span class="icon-menu feather-icon">
+                        <i class="fas fa-home"></i>
+                        </span>
+                        <span class="menu-text">
+                        Dashboard
+                        </span>
+                        </a>
+                        <ul class="sub-menu">
+                        <li>
+                        <a href="/dashboard">
+                        <span class="icon-dash">
+                        </span>
+                        <span class="menu-text">
+                        Admin
+                        </span>
+                        </a>
+                        </li>
+                        <li>
+                        <a href="/dashboard">
+                        <span class="icon-dash">
+                        </span>
+                        <span class="menu-text">
+                        User
+                        </span>
+                        </a>
+                        </li>
+                        </ul>
+                        </li> *@
+                        <li>
+                            <a href="dashboard">
+                                <span class="icon-menu feather-icon">
+                                    <i class="fas fas fa-home"></i>
+                                </span>
+                                <span class="menu-text">
+                                    Dashboard
+                                </span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="parties">
+                                <span class="icon-menu feather-icon">
+                                    <i class="fas fa-flag"></i>
+                                </span>
+                                <span class="menu-text">
+                                    Parties
+                                </span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="candidatesymbols">
+                                <span class="icon-menu feather-icon">
+                                    <i class="fa-solid fa-circle-exclamation"></i>
+                                </span>
+                                <span class="menu-text">
+                                    Candidate Symbols
+                                </span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="assemblytypes">
+                                <span class="icon-menu feather-icon">
+                                    <i class="fas fa-building"></i>
+                                </span>
+                                <span class="menu-text">
+                                    Assembly Types
+                                </span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="candidates">
+                                <span class="icon-menu feather-icon">
+                                    <i class="fas fa-user"></i>
+                                </span>
+                                <span class="menu-text">
+                                    Candidates
+                                </span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="constituencies">
+                                <span class="icon-menu feather-icon">
+                                    <i class="fas fa-map"></i>
+                                </span>
+                                <span class="menu-text">
+                                    Constituencies
+                                </span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="candidatemappings">
+                                <span class="icon-menu feather-icon">
+                                    <i class="fas fa-file"></i>
+                                </span>
+                                <span class="menu-text">
+                                    Constituency Mappings
+                                </span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="templates">
+                                <span class="icon-menu feather-icon">
+                                    <i class="fas fa-list"></i>
+                                </span>
+                                <span class="menu-text">
+                                    Templates
+                                </span>
+                            </a>
+                        </li>
+                        @if (_RoleID == 1)
+                        {
+                            <li>
+                                <a href="users">
+                                    <span class="icon-menu feather-icon">
+                                        <i class="fas fa-users"></i>
+                                    </span>
+                                    <span class="menu-text">
+                                        Users
+                                    </span>
+                                </a>
+                            </li>
+
+                        }
+                    </ul>
+                </div>
+            </aside>
+            <!-- Container Start -->
+            <div class="page-wrapper">
+                <div class="main-content">
+                    @Body
+
+                    <div class="ad-footer-btm">
+                        <p>Copyright @DateTime.UtcNow.Year © Dawn News All Rights Reserved.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <NotAuthorizedComponent />
+    </NotAuthorized>
+</AuthorizeView>
+@code {
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JSRuntime.InvokeVoidAsync("renderJqueryComponents");
+            await base.OnAfterRenderAsync(firstRender);
+        }
+    }
+    //Log out
+    async Task Logout()
+    {
+        await _LocalStorageService.RemoveItemAsync("TokenKey");
+        await _AuthenticationStateProvider.GetAuthenticationStateAsync();
+#if DEBUG
+    _NavigationManager.NavigateTo("/", true);
+#else
+        _NavigationManager.NavigateTo("/electionapp", true);
+#endif
+    }
+    //Open Change Password Popup
+    public async Task OpenChangePasswordFormComponentPopup(int UserID)
+    {
+        var popup = await _DialogService.OpenAsync<ChangePasswordComponent>($"Change Password",
+                 new Dictionary<string, object>() { {
+                     "UserID", UserID + ""
+                 }
+                                     },
+                 new DialogOptions() { Width = "700px", Resizable = true, Draggable = true });
+    }
+}

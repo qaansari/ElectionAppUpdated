@@ -1,0 +1,151 @@
+﻿@inject ITranslationService _TranslationService
+@inject NotificationHelper _NotificationHelper
+
+<div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
+    <div class="form-group">
+        <label class="col-form-label">
+            @EnglishLabel
+            @if (IsEnglishRequired)
+            {
+                <span class="text-danger">*</span>
+            }
+        </label>
+        @if (Multiline)
+        {
+            <RadzenTextArea Name="@EnglishFieldName"
+                            class="form-control rz_custom_textarea"
+                            Placeholder="@EnglishPlaceholder"
+                            Value="@EnglishValue"
+                            ValueChanged="OnEnglishValueChanged"
+                            @onblur="OnEnglishBlurAsync" />
+        }
+        else
+        {
+            <RadzenTextBox Name="@EnglishFieldName"
+                           class="form-control"
+                           Placeholder="@EnglishPlaceholder"
+                           Value="@EnglishValue"
+                           ValueChanged="OnEnglishValueChanged"
+                           @onblur="OnEnglishBlurAsync" />
+        }
+        @if (IsEnglishRequired)
+        {
+            <RadzenRequiredValidator Component="@EnglishFieldName" Text="This field is required" Popup="@Popup" />
+        }
+    </div>
+</div>
+
+<div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
+    <div class="form-group">
+        <div class="d-flex justify-content-between align-items-center">
+            <label class="col-form-label">
+                @UrduLabel
+                @if (IsUrduRequired)
+                {
+                    <span class="text-danger">*</span>
+                }
+            </label>
+            <button type="button"
+                    class="btn btn-sm btn-outline-primary py-0 px-2"
+                    disabled="@(_isTranslating || string.IsNullOrWhiteSpace(EnglishValue))"
+                    @onclick="TranslateNowAsync"
+                    title="Translate English to Urdu">
+                @if (_isTranslating)
+                {
+                    <span>Translating...</span>
+                }
+                else
+                {
+                    <span>Translate (En → Ur)</span>
+                }
+            </button>
+        </div>
+
+        @if (Multiline)
+        {
+            <RadzenTextArea Name="@UrduFieldName"
+                            dir="rtl"
+                            class="form-control rz_custom_textarea"
+                            Placeholder="@UrduPlaceholder"
+                            Value="@UrduValue"
+                            ValueChanged="OnUrduValueChanged" />
+        }
+        else
+        {
+            <RadzenTextBox Name="@UrduFieldName"
+                           dir="rtl"
+                           class="form-control"
+                           Placeholder="@UrduPlaceholder"
+                           Value="@UrduValue"
+                           ValueChanged="OnUrduValueChanged" />
+        }
+        @if (IsUrduRequired)
+        {
+            <RadzenRequiredValidator Component="@UrduFieldName" Text="This field is required" Popup="@Popup" />
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string FieldPrefix { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string EnglishLabel { get; set; } = "Name";
+    [Parameter, EditorRequired] public string UrduLabel { get; set; } = "Name (Urdu)";
+    [Parameter] public string EnglishPlaceholder { get; set; } = "Enter Name";
+    [Parameter] public string UrduPlaceholder { get; set; } = "Enter Name (Urdu)";
+
+    [Parameter] public string? EnglishValue { get; set; }
+    [Parameter] public EventCallback<string?> EnglishValueChanged { get; set; }
+
+    [Parameter] public string? UrduValue { get; set; }
+    [Parameter] public EventCallback<string?> UrduValueChanged { get; set; }
+
+    [Parameter] public bool IsEnglishRequired { get; set; } = true;
+    [Parameter] public bool IsUrduRequired { get; set; } = true;
+    [Parameter] public bool Multiline { get; set; } = false;
+    [Parameter] public bool Popup { get; set; } = true;
+    [Parameter] public bool AutoTranslateWhenEmpty { get; set; } = true;
+
+    private bool _isTranslating;
+    private string EnglishFieldName => $"{FieldPrefix}_Eng";
+    private string UrduFieldName => $"{FieldPrefix}_Urdu";
+
+    private Task OnEnglishValueChanged(string? value) => EnglishValueChanged.InvokeAsync(value);
+    private Task OnUrduValueChanged(string? value) => UrduValueChanged.InvokeAsync(value);
+
+    private async Task OnEnglishBlurAsync()
+    {
+        if (AutoTranslateWhenEmpty &&
+            string.IsNullOrWhiteSpace(UrduValue) &&
+            !string.IsNullOrWhiteSpace(EnglishValue))
+        {
+            await TranslateNowAsync();
+        }
+    }
+
+    private async Task TranslateNowAsync()
+    {
+        if (_isTranslating || string.IsNullOrWhiteSpace(EnglishValue))
+            return;
+
+        _isTranslating = true;
+        try
+        {
+            var result = await _TranslationService.TranslateAsync(EnglishValue, "en", "ur");
+            if (result.Success)
+            {
+                await UrduValueChanged.InvokeAsync(result.TranslatedText);
+            }
+            else
+            {
+                _NotificationHelper.Message(
+                    NotificationSeverity.Warning,
+                    "Translation",
+                    result.ErrorMessage ?? "Could not translate automatically.");
+            }
+        }
+        finally
+        {
+            _isTranslating = false;
+        }
+    }
+}

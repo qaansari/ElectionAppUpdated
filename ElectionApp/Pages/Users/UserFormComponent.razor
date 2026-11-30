@@ -1,0 +1,134 @@
+﻿@page "/user/{UserID}"
+@inject IHttpClientFactory _HttpClientFactory
+@inject NotificationHelper _NotificationHelper
+@inject DialogService _DialogService
+<AuthorizeView>
+    <Authorized>
+        @{
+            var _RoleID = Convert.ToInt32(context.User.FindFirst("RoleID").Value);
+        }
+        @if (_RoleID == 1)
+        {
+            <RadzenTemplateForm TItem="UserVM" Data="@Model" Submit="@Create" Context="user_formData">
+                <div class="row">
+                    <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
+                        <div class="form-group">
+                            <label class="col-form-label">First Name <span class="text-danger">*</span></label>
+                            <RadzenTextBox Name="FName" class="form-control" Placeholder="Enter First Name" @bind-Value="Model.FirstName" />
+                            <RadzenRequiredValidator Component="FName" Text="This field is required" Popup="@_popup" />
+                        </div>
+                    </div>
+                    <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
+                        <div class="form-group">
+                            <label class="col-form-label">Last Name <span class="text-danger">*</span></label>
+                            <RadzenTextBox Name="LName" class="form-control" Placeholder="Enter Last Name" @bind-Value="Model.LastName" />
+                            <RadzenRequiredValidator Component="LName" Text="This field is required" Popup="@_popup" />
+                        </div>
+                    </div>
+                    <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
+                        <div class="form-group">
+                            <label class="col-form-label">Role <span class="text-danger">*</span></label>
+                            <RadzenDropDown Name="Role" TValue="int" class="form-control" Placeholder="Select a Role"
+                                            AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Data="@Roles" TextProperty="Title" ValueProperty="RoleID" @bind-Value="Model.RoleID" />
+                            <RadzenNumericRangeValidator Min="1" Component="Role" Text="This field is required" Popup="@_popup" />
+                        </div>
+                    </div>
+                    <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
+                        <div class="form-group">
+                            <label class="col-form-label">Email <span class="text-danger">*</span></label>
+                            <RadzenTextBox Name="Email" class="form-control" Placeholder="Enter Email Address" @bind-Value="Model.EmailAddress" />
+                            <RadzenRequiredValidator Component="Email" Text="This field is required" Popup="@_popup" />
+                            <RadzenEmailValidator Component="Email" Text="Enter a valid email" Popup="@_popup" />
+                        </div>
+                    </div>
+                    @if (Model.UserID == 0)
+                    {
+                        <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
+                            <div class="form-group">
+                                <label class="col-form-label">Password <span class="text-danger">*</span></label>
+                                <RadzenPassword Name="Password" class="form-control" Placeholder="Enter Password" @bind-Value="Model.Password" />
+                                <RadzenRequiredValidator Component="Password" Text="This field is required" Popup="@_popup" />
+                            </div>
+                        </div>
+                    }
+                    <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
+                        <div class="form-group">
+                            <button type="submit" class="effect-btn btn btn-primary sm-btn">
+                                Save
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </RadzenTemplateForm>
+        }
+        else
+        {
+            <NotAuthorizedComponent />
+        }
+    </Authorized>
+    <NotAuthorized>
+        <NotAuthorizedComponent />
+    </NotAuthorized>
+</AuthorizeView>
+@code {
+    [Parameter]
+    public string UserID { get; set; }
+    bool _popup = true;
+    ResponseBaseModel<UserVMRsp> ResponseBaseModel = new ResponseBaseModel<UserVMRsp>();
+    ResponseBaseModel<RoleVMListRsp> RoleResponseBaseModel = new ResponseBaseModel<RoleVMListRsp>();
+    public List<RoleVM> Roles { get; set; } = new List<RoleVM>();
+    public UserVM Model { get; set; } = new UserVM();
+    protected override async Task OnInitializedAsync()
+    {
+        RoleResponseBaseModel = await HttpHelper.GetRequest<RoleVMListRsp>(_HttpClientFactory, "Role");
+        if (RoleResponseBaseModel.ResponseObject.VMResponse.Any())
+        {
+            Roles = RoleResponseBaseModel.ResponseObject.VMResponse.Where(r => r.RoleID != 1).ToList();
+        }
+        if (UserID != "0")
+        {
+            ResponseBaseModel = await HttpHelper.GetRequest<UserVMRsp>(_HttpClientFactory, $"User/{UserID}");
+            if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                Model = ResponseBaseModel.ResponseObject.VMResponse;
+            }
+        }
+    }
+    async Task Create()
+    {
+        if (UserID == "0")
+        {
+            ResponseBaseModel = await HttpHelper.PostRequest<UserVM, UserVMRsp>(_HttpClientFactory, "User", Model);
+            if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Success, "Added", $"{ResponseBaseModel.Message}");
+                _DialogService.Close(Model);
+            }
+            else if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Error, "Conflict", $"{ResponseBaseModel.Message}");
+            }
+            else
+            {
+                _NotificationHelper.Message(NotificationSeverity.Error, "Error", $"{ResponseBaseModel.Message}");
+            }
+        }
+        else
+        {
+            ResponseBaseModel = await HttpHelper.PostRequest<UserVM, UserVMRsp>(_HttpClientFactory, "User", Model, isUpdateRequest: true);
+            if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Success, "Updated", $"{ResponseBaseModel.Message}");
+                _DialogService.Close(Model);
+            }
+            else if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Error, "Conflict", $"{ResponseBaseModel.Message}");
+            }
+            else
+            {
+                _NotificationHelper.Message(NotificationSeverity.Error, "Error", $"{ResponseBaseModel.Message}");
+            }
+        }
+    }
+}

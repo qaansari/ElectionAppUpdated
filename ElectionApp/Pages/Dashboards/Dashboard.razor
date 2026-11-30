@@ -1,0 +1,216 @@
+﻿@page "/dashboard"
+@using ElectionApp.Pages.ElectionTermplates
+@attribute [Authorize]
+@inject IHttpClientFactory _HttpClientFactory
+@inject DialogService _DialogService
+<!-- Page Title Start -->
+<div class="row">
+    <div class="colxl-12 col-lg-12 col-md-12 col-sm-12 col-12">
+        <div class="page-title-wrapper">
+            <h4 class="page-title text-center w-100 bold mb-2">Dashboard</h4>
+        </div>
+    </div>
+</div>
+
+<!-- Dashboard Start -->
+<div class="row">
+    <div class="col-xl-3 col-lg-4 col-md-6">
+        <!-- Start Card-->
+        <div class="card ad-info-card">
+            <div class="card-body dd-flex align-items-center">
+                <div class="icon-info">
+                    <i class="fas fa-users fs-1"></i>
+                </div>
+                <div class="icon-info-text">
+                    <h5 class="ad-title">Total Candidates</h5>
+                    <h4 class="ad-card-title">@Model.TotalCandidates</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-lg-4 col-md-6">
+        <!-- Start Card-->
+        <div class="card ad-info-card">
+            <div class="card-body dd-flex align-items-center">
+                <div class="icon-info">
+                    <i class="fas fa-building fs-1"></i>
+                </div>
+                <div class="icon-info-text">
+                    <h5 class="ad-title">Total Constituencies</h5>
+                    <h4 class="ad-card-title">@Model.TotalConstituencies</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="border_bottom_only mb-4 w-100 @(DashboardConstituencyVMList.Count>0?"":"d-none")"></div>
+<!-- Election Analytics Start -->
+<div class="row @(DashboardConstituencyVMList.Count>0?"":"d-none")">
+    <div class="col-md-4">
+        <div class="page-title-wrapper">
+            <h4 class="page-title text-center bold mb-2">
+                Election Analytics
+            </h4>
+        </div>
+    </div>
+    <div class="col-md-4">
+    </div>
+    <div class="col-md-4">
+        <div class="page-title-wrapper justify-content-end">
+            <h4 class="page-title text-center bold mb-2">
+            </h4>
+            <div id="example_filter" class="dataTables_filter mr-2">
+                <label>
+                    <input type="search" class="form-control" placeholder="Enter text to search" @bind="SearchedText" @onblur="FilterDashboardResults">
+                </label>
+            </div>
+            <button type="button" class="effect-btn btn btn-primary sm-btn">
+                Search
+            </button>
+        </div>
+    </div>
+</div>
+<div class="row">
+    @if (FilteredDashboardConstituencyVMList.Count > 0)
+    {
+        foreach (var _constituency in FilteredDashboardConstituencyVMList.Distinct())
+        {
+            <div class="col-md-6">
+                <!-- Start Card-->
+                <div class="card ad-info-card">
+                    <div class="card-body dd-flex align-items-center">
+                        <div class="icon-info">
+                            <i class="fas fa-bookmark fs-1"></i>
+                        </div>
+                        <div class="icon-info-text">
+                            <h5 class="ad-title">
+                                @(_constituency.Constituency.Title)
+                                @(_constituency.AssemblyType.ShortTitle)
+                                @(_constituency.Constituency.ConstituencyNo)
+                                @* @(_constituency.CandidatesConstituenciesFullName) *@
+                            </h5>
+                            @{
+                                var UpdatedDateTime = (_constituency.Candidates.Max(c => c.UpdatedDateTime));
+                                string FormatedDateTime = "";
+                                if (UpdatedDateTime != null)
+                                {
+                                    FormatedDateTime = (UpdatedDateTime.Value.ToString("dd-MM-yyyy HH:mm"));
+                                }
+                            }
+                            @if (_constituency.Candidates != null && _constituency.Candidates.Count() > 0)
+                            {
+                                @if (!string.IsNullOrEmpty(FormatedDateTime))
+                                {
+                                    <p class="text-muted">
+                                        Updated at
+                                        <strong>@(FormatedDateTime)</strong>
+                                    </p>
+                                }
+                            }
+                            <div class="mt-2">
+
+                                @if (_constituency.Candidates != null && _constituency.Candidates.Count() > 0)
+                                {
+
+                                    <button type="button" class="btn btn-primary sm-btn mr-2" @onclick="(()=>OpenCandidatesDetailPopup(_constituency.Candidates))"
+                                            data-bs-toggle="tooltip" data-bs-placement="top" title="View Candidates">
+                                        Candidates
+                                    </button>
+
+                                    <button type="button" class="btn btn-primary sm-btn mr-2" @onclick="(()=>OpenResultTemplateDetailPopup(_constituency.ElectionTemplateID))"
+                                            data-bs-toggle="tooltip" data-bs-placement="top" title="View Results">
+                                        Results
+                                    </button>
+                                }
+                                @if (_constituency.ElectionTemplateID != 0)
+                                {
+                                    <button type="button" class="btn btn-primary sm-btn mr-2" @onclick="(()=>OpenDetailPopup(_constituency.ElectionTemplateID))"
+                                            data-bs-toggle="tooltip" data-bs-placement="top" title="View Details">
+                                        Details
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>
+@code {
+    private string SearchedText { get; set; } = "";
+    public DashbaordVM Model { get; set; } = new DashbaordVM();
+    public ResponseBaseModel<DashboardVMRsp> ResponseBaseModel { get; set; } = new ResponseBaseModel<DashboardVMRsp>();
+    public List<DashboardConstituencyVM> DashboardConstituencyVMList { get; set; } = new List<DashboardConstituencyVM>();
+    public List<DashboardConstituencyVM> FilteredDashboardConstituencyVMList { get; set; } = new List<DashboardConstituencyVM>();
+    public ResponseBaseModel<DashboardConstituencyVMListRsp> DashboardConstituencyResponseBaseModel { get; set; } = new ResponseBaseModel<DashboardConstituencyVMListRsp>();
+    protected override async Task OnInitializedAsync()
+    {
+        ResponseBaseModel = await HttpHelper.GetRequest<DashboardVMRsp>(_HttpClientFactory, "Dashboard");
+        if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+        {
+            Model = ResponseBaseModel.ResponseObject.VMResponse;
+        }
+        DashboardConstituencyResponseBaseModel = await HttpHelper.GetRequest<DashboardConstituencyVMListRsp>(_HttpClientFactory, "Dashboard/ConstituenciesData", IsJwtRequired: false);
+        if (DashboardConstituencyResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+        {
+            DashboardConstituencyVMList = DashboardConstituencyResponseBaseModel.ResponseObject.VMResponse;
+            if (DashboardConstituencyVMList != null && DashboardConstituencyVMList.Count > 0 && DashboardConstituencyVMList.Any(x => x.Candidates != null) && DashboardConstituencyVMList.Any(x => x.Candidates.Count >= 0))
+            {
+                DashboardConstituencyVMList = DashboardConstituencyVMList
+            .OrderByDescending(x => x.Candidates.Max(c => c.UpdatedDateTime))
+            .ToList();
+                FilteredDashboardConstituencyVMList = DashboardConstituencyVMList.ToList();
+            }
+        }
+    }
+    //Open Result Template Popup
+    public async Task OpenResultTemplateDetailPopup(int ElectionTemplateID)
+    {
+        var popup = await _DialogService.OpenAsync<ResultTemplatePopup>($"Results Details (نتائج کی تفصیلات)",
+                 new Dictionary<string, object>() { { "ElectionTemplateID", ElectionTemplateID + "" } },
+                 new DialogOptions() { Width = "1000px", Resizable = true, Draggable = true });
+        DashboardConstituencyResponseBaseModel = await HttpHelper.GetRequest<DashboardConstituencyVMListRsp>(_HttpClientFactory, "Dashboard/ConstituenciesData", IsJwtRequired: false);
+        if (DashboardConstituencyResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
+        {
+            DashboardConstituencyVMList = DashboardConstituencyResponseBaseModel.ResponseObject.VMResponse;
+            if (DashboardConstituencyVMList != null && DashboardConstituencyVMList.Count > 0 && DashboardConstituencyVMList.Any(x => x.Candidates != null) && DashboardConstituencyVMList.Any(x => x.Candidates.Count >= 0))
+            {
+                DashboardConstituencyVMList = DashboardConstituencyVMList
+            .OrderByDescending(x => x.Candidates.Max(c => c.UpdatedDateTime))
+            .ToList();
+                FilteredDashboardConstituencyVMList = DashboardConstituencyVMList.ToList();
+            }
+        }
+    }
+    //Open Template Detail  Popup
+    public async Task OpenDetailPopup(int ElectionTemplateID)
+    {
+        var popup = await _DialogService.OpenAsync<ElectionTemplateDetailPopup>($"Details (تفصیلات)",
+                 new Dictionary<string, object>() { { "ElectionTemplateID", ElectionTemplateID + "" } },
+                 new DialogOptions() { Width = "800px", Resizable = true, Draggable = true });
+    }
+    //Open Candidates List Popup
+    public async Task OpenCandidatesDetailPopup(List<CandidateVM> CandidatesList)
+    {
+        var popup = await _DialogService.OpenAsync<CandidateListPopup>($"Candidates",
+                 new Dictionary<string, object>() { { "CandidatesList", CandidatesList } },
+                 new DialogOptions() { Width = "800px", Resizable = true, Draggable = true });
+    }
+    //Filter Dashboard Results
+    public void FilterDashboardResults()
+    {
+        if (!string.IsNullOrEmpty(SearchedText))
+        {
+            FilteredDashboardConstituencyVMList = FilteredDashboardConstituencyVMList.Where(x => x.Constituency.Title.ToLower().Contains(SearchedText.ToLower())
+            || x.AssemblyType.Title.ToLower().Contains(SearchedText.ToLower())
+            || x.Constituency.ConstituencyNo.ToString().ToLower().Contains(SearchedText.ToLower())
+            || x.CandidatesConstituenciesFullName.ToLower().Contains(SearchedText.ToLower())
+            || x.CandidatesConstituenciesNameWithAssemblyType.ToLower().Contains(SearchedText.ToLower())).ToList();
+        }
+        else
+        {
+            FilteredDashboardConstituencyVMList = DashboardConstituencyVMList.ToList();
+        }
+    }
+}

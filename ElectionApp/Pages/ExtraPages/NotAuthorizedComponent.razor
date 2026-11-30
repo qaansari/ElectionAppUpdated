@@ -1,0 +1,35 @@
+﻿@if (!isLoading)
+{
+    <div class="fb-main-404section">
+        <div class="fb-404page">
+            <img src="assets/images/error.png" alt="">
+            <h1>Oops... You are not authorized</h1>
+            <p>Do not Worry Back To Login Page</p>
+            <div class="fb-404btn">
+                @* <a href="/" class="ad-btn">back to login</a> *@
+                <a href="/electionapp" class="ad-btn">back to login</a>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="loader">
+        <div class="spinner">
+            <img src="assets/images/loader.gif" alt="" />
+        </div>
+    </div>
+}
+@code {
+    private System.Threading.Timer? timer; // NOTE: THIS LINE OF CODE ADDED
+    public bool isLoading = true;
+    protected override async Task OnInitializedAsync()
+    {
+        timer = new System.Threading.Timer(async (object? stateInfo) =>
+        {
+            isLoading = false;
+            timer.Dispose();
+            this.InvokeAsync(() => this.StateHasChanged()); // NOTE: MUST CALL StateHasChanged() BECAUSE THIS IS TRIGGERED BY A TIMER INSTEAD OF A USER EVENT
+        }, new System.Threading.AutoResetEvent(false), 2000, 2000); // fire every 2000 milliseconds
+    }
+}
