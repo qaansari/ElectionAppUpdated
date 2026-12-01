@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace ElectionApp.Models
 {
@@ -23,6 +24,9 @@ namespace ElectionApp.Models
                 return ConstituencyNo + " " + UrduTitle;
             }
         }
+        [ForeignKey("City")]
+        public int? CityID { get; set; } // Nullable initially for safe migration
+        public City? City { get; set; }
         public ICollection<ElectionTemplate> ElectionTemplates { get; set; }
         public ICollection<CandidateConstituency> CandidateConstituencies { get; set; }
 

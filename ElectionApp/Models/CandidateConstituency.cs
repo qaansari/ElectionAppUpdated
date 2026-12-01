@@ -25,11 +25,11 @@ namespace ElectionApp.Models
         public string CandidatePartyUrduName { get; set; }
         public AssemblyType AssemblyType { get; set; }
         public Constituency Constituency { get; set; }
+        public ICollection<CandidateConstituencyItem> CandidateConstituencyItems { get; set; } = new List<CandidateConstituencyItem>();
         //Additional Fields For User Dashboard
         [NotMapped]
         public int ElectionTemplateID { get; set; } = 0;
         [NotMapped]
         public List<CandidateVM>? Candidates { get; set; } = new List<CandidateVM>();
-
     }
 }

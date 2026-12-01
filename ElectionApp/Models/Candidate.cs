@@ -20,5 +20,7 @@ namespace ElectionApp.Models
         public Party Party { get; set; }
         public CandidateSymbol CandidateSymbol { get; set; }
         public ICollection<ResultTemplate> ResultTemplates { get; set; }
+        public ICollection<CandidateConstituencyItem> CandidateConstituencyItems { get; set; } = new List<CandidateConstituencyItem>();
+        public ICollection<ElectionTemplateCandidate> ElectionTemplateCandidates { get; set; } = new List<ElectionTemplateCandidate>();
     }
 }

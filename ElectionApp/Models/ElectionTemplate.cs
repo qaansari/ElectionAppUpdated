@@ -12,6 +12,8 @@ namespace ElectionApp.Models
         public int AssemblyTypeID { get; set; }
         [ForeignKey("Constituency")]
         public int ConstituencyID { get; set; }
+        [ForeignKey("Election")]
+        public int? ElectionID { get; set; } // Nullable initially for safe migration
         [NotMapped]
         public List<int> MultipleCandidatesIDs { get; set; }//Multiple Candidates Ids To Be Fetched From Frontend
         public string CandidatesIDs { get; set; }//Multiple Candidates Ids Comma Separated Values
@@ -25,7 +27,10 @@ namespace ElectionApp.Models
         public int ResultPollingStations { get; set; }
         public AssemblyType AssemblyType { get; set; }
         public Constituency Constituency { get; set; }
+        public Election? Election { get; set; }
         public ICollection<ResultTemplate> ResultTemplates { get; set; }
+        public ICollection<ElectionTemplateCandidate> ElectionTemplateCandidates { get; set; } = new List<ElectionTemplateCandidate>();
+
         [NotMapped]
         public string CandidateEnglishNames { get; set; }
         [NotMapped]

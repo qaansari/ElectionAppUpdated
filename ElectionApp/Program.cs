@@ -1,5 +1,4 @@
 using Blazored.LocalStorage;
-using ElectionApp.Data;
 using ElectionApp.Helpers;
 using ElectionApp.Models;
 using Mapster;
@@ -36,6 +35,7 @@ namespace ElectionApp
             builder.Services.AddServerSideBlazor();
             builder.Services.AddBlazoredLocalStorage();
             builder.Services.AddScoped<CustomJwtService>();
+            builder.Services.AddScoped<UserSessionService>();
             builder.Services.AddScoped<AuthenticationStateProvider, WebsiteAuthenticator>();
             //Bearer
             builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -54,7 +54,6 @@ namespace ElectionApp
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]))
         };
     });
-            builder.Services.AddSingleton<WeatherForecastService>();
             //CS
             builder.Services.AddDbContext<AppDbContext>(options =>
             {
@@ -94,7 +93,11 @@ namespace ElectionApp
             //Notification Helper
             builder.Services.AddScoped<NotificationHelper>();
             //Syncfusion Registration
-            Syncfusion.Licensing.SyncfusionLicenseProvider.RegisterLicense("Ngo9BigBOggjHTQxAR8/V1NHaF1cWWhIfEx1RHxQdld5ZFRHallYTnNWUj0eQnxTdEZiW35ccXBWQmFcUUFxXA==");
+            var syncfusionKey = builder.Configuration["Syncfusion:LicenseKey"];
+            if (!string.IsNullOrWhiteSpace(syncfusionKey))
+            {
+                Syncfusion.Licensing.SyncfusionLicenseProvider.RegisterLicense(syncfusionKey);
+            }
             var app = builder.Build();
             // Configure the HTTP request pipeline.
             //if (!app.Environment.IsDevelopment())

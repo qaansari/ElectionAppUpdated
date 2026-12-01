@@ -20,6 +20,13 @@ namespace ElectionApp.Models
         public DbSet<ResultTemplate> ResultTemplates { get; set; }
         public DbSet<ResultTemplateHistory> ResultTemplateHistories { get; set; }
         public DbSet<CandidateSymbol> CandidateSymbols { get; set; }
+        //Updated Models
+        public DbSet<Country> Countries { get; set; }
+        public DbSet<ProvinceState> ProvinceStates { get; set; }
+        public DbSet<City> Cities { get; set; }
+        public DbSet<Election> Elections { get; set; }
+        public DbSet<CandidateConstituencyItem> CandidateConstituencyItems { get; set; }
+        public DbSet<ElectionTemplateCandidate> ElectionTemplateCandidates { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<Role>().HasData(

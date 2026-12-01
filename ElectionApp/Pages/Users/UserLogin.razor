@@ -5,6 +5,7 @@
 @inject IHttpClientFactory _HttpClientFactory
 @inject NavigationManager _NavigationManager
 @inject ILocalStorageService _LocalStorageService
+@inject UserSessionService _UserSession
 <style>
     /*--- Common CSS ----*/
 
@@ -578,7 +579,7 @@ else
         {
             _NotificationHelper.Message(NotificationSeverity.Success, "Success", $"{resp.Message}");
             var token = resp.ResponseObject.AuthToken;
-            HttpHelper._JwtToken = token;
+            _UserSession.SetToken(token);
             await _LocalStorageService.SetItemAsStringAsync("TokenKey", token);
 #if DEBUG
     _NavigationManager.NavigateTo("/dashboard", true);
