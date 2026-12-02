@@ -17,7 +17,7 @@ namespace ElectionApp.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "7.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -198,6 +198,30 @@ namespace ElectionApp.Migrations
                     b.ToTable("CandidateConstituenciesMappings");
                 });
 
+            modelBuilder.Entity("ElectionApp.Models.CandidateConstituencyItem", b =>
+                {
+                    b.Property<int>("CandidateConstituencyItemID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CandidateConstituencyItemID"));
+
+                    b.Property<int>("CandidateConstituencyID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CandidateID")
+                        .HasColumnType("int");
+
+                    b.HasKey("CandidateConstituencyItemID");
+
+                    b.HasIndex("CandidateID");
+
+                    b.HasIndex("CandidateConstituencyID", "CandidateID")
+                        .IsUnique();
+
+                    b.ToTable("CandidateConstituencyItems");
+                });
+
             modelBuilder.Entity("ElectionApp.Models.CandidateSymbol", b =>
                 {
                     b.Property<int>("CandidateSymbolID")
@@ -248,6 +272,75 @@ namespace ElectionApp.Migrations
                     b.ToTable("CandidateSymbols");
                 });
 
+            modelBuilder.Entity("ElectionApp.Models.City", b =>
+                {
+                    b.Property<int>("CityID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CityID"));
+
+                    b.Property<int>("CountryID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CreatedByUserID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DeletedByUserID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DeletedDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ProvinceStateID")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("UpdatedByUserID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UrduName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("CityID");
+
+                    b.HasIndex("CountryID");
+
+                    b.HasIndex("CreatedByUserID");
+
+                    b.HasIndex("DeletedByUserID");
+
+                    b.HasIndex("ProvinceStateID");
+
+                    b.HasIndex("UpdatedByUserID");
+
+                    b.ToTable("Cities");
+
+                    b.HasData(
+                        new
+                        {
+                            CityID = 1,
+                            CountryID = 1,
+                            CreatedByUserID = 1,
+                            CreatedDateTime = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsDeleted = false,
+                            Name = "General / Unassigned",
+                            UrduName = "عمومی"
+                        });
+                });
+
             modelBuilder.Entity("ElectionApp.Models.Constituency", b =>
                 {
                     b.Property<int>("ConstituencyID")
@@ -255,6 +348,9 @@ namespace ElectionApp.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ConstituencyID"));
+
+                    b.Property<int?>("CityID")
+                        .HasColumnType("int");
 
                     b.Property<int>("ConstituencyNo")
                         .HasColumnType("int");
@@ -290,6 +386,8 @@ namespace ElectionApp.Migrations
 
                     b.HasKey("ConstituencyID");
 
+                    b.HasIndex("CityID");
+
                     b.HasIndex("CreatedByUserID");
 
                     b.HasIndex("DeletedByUserID");
@@ -297,6 +395,145 @@ namespace ElectionApp.Migrations
                     b.HasIndex("UpdatedByUserID");
 
                     b.ToTable("Constituencies");
+                });
+
+            modelBuilder.Entity("ElectionApp.Models.Country", b =>
+                {
+                    b.Property<int>("CountryID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CountryID"));
+
+                    b.Property<int>("CreatedByUserID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DeletedByUserID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DeletedDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("IsoCode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("UpdatedByUserID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UrduName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("CountryID");
+
+                    b.HasIndex("CreatedByUserID");
+
+                    b.HasIndex("DeletedByUserID");
+
+                    b.HasIndex("UpdatedByUserID");
+
+                    b.ToTable("Countries");
+
+                    b.HasData(
+                        new
+                        {
+                            CountryID = 1,
+                            CreatedByUserID = 1,
+                            CreatedDateTime = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            IsoCode = "PK",
+                            Name = "Pakistan",
+                            UrduName = "پاکستان"
+                        });
+                });
+
+            modelBuilder.Entity("ElectionApp.Models.Election", b =>
+                {
+                    b.Property<int>("ElectionID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ElectionID"));
+
+                    b.Property<int>("CountryID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CreatedByUserID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DeletedByUserID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DeletedDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ElectionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsCurrent")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("UpdatedByUserID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UrduTitle")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("ElectionID");
+
+                    b.HasIndex("CountryID");
+
+                    b.HasIndex("CreatedByUserID");
+
+                    b.HasIndex("DeletedByUserID");
+
+                    b.HasIndex("UpdatedByUserID");
+
+                    b.ToTable("Elections");
+
+                    b.HasData(
+                        new
+                        {
+                            ElectionID = 1,
+                            CountryID = 1,
+                            CreatedByUserID = 1,
+                            CreatedDateTime = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ElectionDate = new DateTime(2024, 2, 8, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsCurrent = true,
+                            IsDeleted = false,
+                            Title = "General Election 2024",
+                            UrduTitle = "عام انتخابات 2024"
+                        });
                 });
 
             modelBuilder.Entity("ElectionApp.Models.ElectionTemplate", b =>
@@ -328,6 +565,9 @@ namespace ElectionApp.Migrations
 
                     b.Property<DateTime?>("DeletedDateTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("ElectionID")
+                        .HasColumnType("int");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
@@ -374,9 +614,35 @@ namespace ElectionApp.Migrations
 
                     b.HasIndex("DeletedByUserID");
 
+                    b.HasIndex("ElectionID");
+
                     b.HasIndex("UpdatedByUserID");
 
                     b.ToTable("ElectionTemplates");
+                });
+
+            modelBuilder.Entity("ElectionApp.Models.ElectionTemplateCandidate", b =>
+                {
+                    b.Property<int>("ElectionTemplateCandidateID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ElectionTemplateCandidateID"));
+
+                    b.Property<int>("CandidateID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ElectionTemplateID")
+                        .HasColumnType("int");
+
+                    b.HasKey("ElectionTemplateCandidateID");
+
+                    b.HasIndex("CandidateID");
+
+                    b.HasIndex("ElectionTemplateID", "CandidateID")
+                        .IsUnique();
+
+                    b.ToTable("ElectionTemplateCandidates");
                 });
 
             modelBuilder.Entity("ElectionApp.Models.Party", b =>
@@ -436,6 +702,118 @@ namespace ElectionApp.Migrations
                     b.HasIndex("UpdatedByUserID");
 
                     b.ToTable("Parties");
+                });
+
+            modelBuilder.Entity("ElectionApp.Models.ProvinceState", b =>
+                {
+                    b.Property<int>("ProvinceStateID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProvinceStateID"));
+
+                    b.Property<int>("CountryID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CreatedByUserID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DeletedByUserID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DeletedDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ShortCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("UpdatedByUserID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UrduName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("ProvinceStateID");
+
+                    b.HasIndex("CountryID");
+
+                    b.HasIndex("CreatedByUserID");
+
+                    b.HasIndex("DeletedByUserID");
+
+                    b.HasIndex("UpdatedByUserID");
+
+                    b.ToTable("ProvinceStates");
+
+                    b.HasData(
+                        new
+                        {
+                            ProvinceStateID = 1,
+                            CountryID = 1,
+                            CreatedByUserID = 1,
+                            CreatedDateTime = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsDeleted = false,
+                            Name = "Punjab",
+                            ShortCode = "PB",
+                            UrduName = "پنجاب"
+                        },
+                        new
+                        {
+                            ProvinceStateID = 2,
+                            CountryID = 1,
+                            CreatedByUserID = 1,
+                            CreatedDateTime = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsDeleted = false,
+                            Name = "Sindh",
+                            ShortCode = "SD",
+                            UrduName = "سندھ"
+                        },
+                        new
+                        {
+                            ProvinceStateID = 3,
+                            CountryID = 1,
+                            CreatedByUserID = 1,
+                            CreatedDateTime = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsDeleted = false,
+                            Name = "Khyber Pakhtunkhwa",
+                            ShortCode = "KP",
+                            UrduName = "خیبر پختونخوا"
+                        },
+                        new
+                        {
+                            ProvinceStateID = 4,
+                            CountryID = 1,
+                            CreatedByUserID = 1,
+                            CreatedDateTime = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsDeleted = false,
+                            Name = "Balochistan",
+                            ShortCode = "BA",
+                            UrduName = "بلوچستان"
+                        },
+                        new
+                        {
+                            ProvinceStateID = 5,
+                            CountryID = 1,
+                            CreatedByUserID = 1,
+                            CreatedDateTime = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsDeleted = false,
+                            Name = "Islamabad Capital Territory",
+                            ShortCode = "ICT",
+                            UrduName = "اسلام آباد"
+                        });
                 });
 
             modelBuilder.Entity("ElectionApp.Models.ResultTemplate", b =>
@@ -581,14 +959,14 @@ namespace ElectionApp.Migrations
                         new
                         {
                             RoleID = 1,
-                            CreatedDateTime = new DateTime(2024, 1, 29, 10, 14, 53, 826, DateTimeKind.Utc).AddTicks(7262),
+                            CreatedDateTime = new DateTime(2026, 12, 2, 13, 27, 46, 886, DateTimeKind.Utc).AddTicks(6650),
                             IsDeleted = false,
                             Title = "SA"
                         },
                         new
                         {
                             RoleID = 2,
-                            CreatedDateTime = new DateTime(2024, 1, 29, 10, 14, 53, 826, DateTimeKind.Utc).AddTicks(7264),
+                            CreatedDateTime = new DateTime(2026, 12, 2, 13, 27, 46, 886, DateTimeKind.Utc).AddTicks(7190),
                             IsDeleted = false,
                             Title = "User"
                         });
@@ -643,7 +1021,7 @@ namespace ElectionApp.Migrations
                         new
                         {
                             UserID = 1,
-                            CreatedDateTime = new DateTime(2024, 1, 29, 10, 14, 53, 895, DateTimeKind.Utc).AddTicks(2260),
+                            CreatedDateTime = new DateTime(2026, 12, 2, 13, 27, 46, 966, DateTimeKind.Utc).AddTicks(9552),
                             EmailAddress = "admin@dawnnews.tv",
                             FirstName = "Super",
                             IsDeleted = false,
@@ -754,6 +1132,25 @@ namespace ElectionApp.Migrations
                     b.Navigation("UpdatedByUser");
                 });
 
+            modelBuilder.Entity("ElectionApp.Models.CandidateConstituencyItem", b =>
+                {
+                    b.HasOne("ElectionApp.Models.CandidateConstituency", "CandidateConstituency")
+                        .WithMany("CandidateConstituencyItems")
+                        .HasForeignKey("CandidateConstituencyID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ElectionApp.Models.Candidate", "Candidate")
+                        .WithMany("CandidateConstituencyItems")
+                        .HasForeignKey("CandidateID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Candidate");
+
+                    b.Navigation("CandidateConstituency");
+                });
+
             modelBuilder.Entity("ElectionApp.Models.CandidateSymbol", b =>
                 {
                     b.HasOne("ElectionApp.Models.User", "CreatedByUser")
@@ -777,8 +1174,51 @@ namespace ElectionApp.Migrations
                     b.Navigation("UpdatedByUser");
                 });
 
+            modelBuilder.Entity("ElectionApp.Models.City", b =>
+                {
+                    b.HasOne("ElectionApp.Models.Country", "Country")
+                        .WithMany("Cities")
+                        .HasForeignKey("CountryID")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("ElectionApp.Models.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ElectionApp.Models.User", "DeletedByUser")
+                        .WithMany()
+                        .HasForeignKey("DeletedByUserID");
+
+                    b.HasOne("ElectionApp.Models.ProvinceState", "ProvinceState")
+                        .WithMany("Cities")
+                        .HasForeignKey("ProvinceStateID")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("ElectionApp.Models.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserID");
+
+                    b.Navigation("Country");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("DeletedByUser");
+
+                    b.Navigation("ProvinceState");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
             modelBuilder.Entity("ElectionApp.Models.Constituency", b =>
                 {
+                    b.HasOne("ElectionApp.Models.City", "City")
+                        .WithMany("Constituencies")
+                        .HasForeignKey("CityID")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("ElectionApp.Models.User", "CreatedByUser")
                         .WithMany("ConstituenciesCreated")
                         .HasForeignKey("CreatedByUserID")
@@ -792,6 +1232,62 @@ namespace ElectionApp.Migrations
                     b.HasOne("ElectionApp.Models.User", "UpdatedByUser")
                         .WithMany("ConstituenciesUpdated")
                         .HasForeignKey("UpdatedByUserID");
+
+                    b.Navigation("City");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("DeletedByUser");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("ElectionApp.Models.Country", b =>
+                {
+                    b.HasOne("ElectionApp.Models.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ElectionApp.Models.User", "DeletedByUser")
+                        .WithMany()
+                        .HasForeignKey("DeletedByUserID");
+
+                    b.HasOne("ElectionApp.Models.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserID");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("DeletedByUser");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("ElectionApp.Models.Election", b =>
+                {
+                    b.HasOne("ElectionApp.Models.Country", "Country")
+                        .WithMany()
+                        .HasForeignKey("CountryID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ElectionApp.Models.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ElectionApp.Models.User", "DeletedByUser")
+                        .WithMany()
+                        .HasForeignKey("DeletedByUserID");
+
+                    b.HasOne("ElectionApp.Models.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserID");
+
+                    b.Navigation("Country");
 
                     b.Navigation("CreatedByUser");
 
@@ -824,6 +1320,10 @@ namespace ElectionApp.Migrations
                         .WithMany("ElectionTemplatesDeleted")
                         .HasForeignKey("DeletedByUserID");
 
+                    b.HasOne("ElectionApp.Models.Election", "Election")
+                        .WithMany("ElectionTemplates")
+                        .HasForeignKey("ElectionID");
+
                     b.HasOne("ElectionApp.Models.User", "UpdatedByUser")
                         .WithMany("ElectionTemplatesUpdated")
                         .HasForeignKey("UpdatedByUserID");
@@ -836,7 +1336,28 @@ namespace ElectionApp.Migrations
 
                     b.Navigation("DeletedByUser");
 
+                    b.Navigation("Election");
+
                     b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("ElectionApp.Models.ElectionTemplateCandidate", b =>
+                {
+                    b.HasOne("ElectionApp.Models.Candidate", "Candidate")
+                        .WithMany("ElectionTemplateCandidates")
+                        .HasForeignKey("CandidateID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ElectionApp.Models.ElectionTemplate", "ElectionTemplate")
+                        .WithMany("ElectionTemplateCandidates")
+                        .HasForeignKey("ElectionTemplateID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Candidate");
+
+                    b.Navigation("ElectionTemplate");
                 });
 
             modelBuilder.Entity("ElectionApp.Models.Party", b =>
@@ -854,6 +1375,37 @@ namespace ElectionApp.Migrations
                     b.HasOne("ElectionApp.Models.User", "UpdatedByUser")
                         .WithMany("PartiesUpdated")
                         .HasForeignKey("UpdatedByUserID");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("DeletedByUser");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("ElectionApp.Models.ProvinceState", b =>
+                {
+                    b.HasOne("ElectionApp.Models.Country", "Country")
+                        .WithMany("ProvinceStates")
+                        .HasForeignKey("CountryID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ElectionApp.Models.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ElectionApp.Models.User", "DeletedByUser")
+                        .WithMany()
+                        .HasForeignKey("DeletedByUserID");
+
+                    b.HasOne("ElectionApp.Models.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserID");
+
+                    b.Navigation("Country");
 
                     b.Navigation("CreatedByUser");
 
@@ -952,7 +1504,21 @@ namespace ElectionApp.Migrations
 
             modelBuilder.Entity("ElectionApp.Models.Candidate", b =>
                 {
+                    b.Navigation("CandidateConstituencyItems");
+
+                    b.Navigation("ElectionTemplateCandidates");
+
                     b.Navigation("ResultTemplates");
+                });
+
+            modelBuilder.Entity("ElectionApp.Models.CandidateConstituency", b =>
+                {
+                    b.Navigation("CandidateConstituencyItems");
+                });
+
+            modelBuilder.Entity("ElectionApp.Models.City", b =>
+                {
+                    b.Navigation("Constituencies");
                 });
 
             modelBuilder.Entity("ElectionApp.Models.Constituency", b =>
@@ -962,14 +1528,33 @@ namespace ElectionApp.Migrations
                     b.Navigation("ElectionTemplates");
                 });
 
+            modelBuilder.Entity("ElectionApp.Models.Country", b =>
+                {
+                    b.Navigation("Cities");
+
+                    b.Navigation("ProvinceStates");
+                });
+
+            modelBuilder.Entity("ElectionApp.Models.Election", b =>
+                {
+                    b.Navigation("ElectionTemplates");
+                });
+
             modelBuilder.Entity("ElectionApp.Models.ElectionTemplate", b =>
                 {
+                    b.Navigation("ElectionTemplateCandidates");
+
                     b.Navigation("ResultTemplates");
                 });
 
             modelBuilder.Entity("ElectionApp.Models.Party", b =>
                 {
                     b.Navigation("Candidates");
+                });
+
+            modelBuilder.Entity("ElectionApp.Models.ProvinceState", b =>
+                {
+                    b.Navigation("Cities");
                 });
 
             modelBuilder.Entity("ElectionApp.Models.ResultTemplate", b =>

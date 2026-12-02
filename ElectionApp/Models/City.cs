@@ -11,7 +11,7 @@ namespace ElectionApp.Models
         public int CountryID { get; set; }
         public Country Country { get; set; }
         [ForeignKey("ProvinceState")]
-        public int ProvinceStateID { get; set; }
+        public int? ProvinceStateID { get; set; }
         public ProvinceState ProvinceState { get; set; }
         public string Name { get; set; }
         public string? UrduName { get; set; }
