@@ -1,0 +1,248 @@
+﻿@using Microsoft.AspNetCore.WebUtilities
+@inject IGeographyService _GeoService
+@inject IDashboardService _DashboardService
+@inject NavigationManager _Nav
+@implements IDisposable
+
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <!-- Live Debounced Search -->
+            <div class="col-xl-4 col-lg-6 col-md-6 col-12">
+                <label class="col-form-label fw-bold">Search (Constituency / Candidate / Party)</label>
+                <input type="search"
+                       class="form-control"
+                       placeholder="Type name, number, Urdu, or party..."
+                       value="@_filter.SearchText"
+                       @oninput="OnSearchInput" />
+            </div>
+
+            <!-- Country -->
+            <div class="col-xl-2 col-lg-3 col-md-6 col-12">
+                <label class="col-form-label fw-bold">Country</label>
+                <RadzenDropDown class="form-control"
+                                Data="@_countries"
+                                TextProperty="Name"
+                                ValueProperty="CountryID"
+                                AllowClear="true"
+                                Placeholder="All Countries"
+                                @bind-Value="_filter.CountryID"
+                                Change="@OnCountryChangedAsync" />
+            </div>
+
+            <!-- Province / State -->
+            <div class="col-xl-3 col-lg-3 col-md-6 col-12">
+                <label class="col-form-label fw-bold">Province / State</label>
+                <RadzenDropDown class="form-control"
+                                Data="@_provinces"
+                                TextProperty="Name"
+                                ValueProperty="ProvinceStateID"
+                                AllowClear="true"
+                                Placeholder="All Provinces"
+                                @bind-Value="_filter.ProvinceStateID"
+                                Change="@OnProvinceChangedAsync" />
+            </div>
+
+            <!-- City -->
+            <div class="col-xl-3 col-lg-4 col-md-6 col-12">
+                <label class="col-form-label fw-bold">City</label>
+                <RadzenDropDown class="form-control"
+                                Data="@_cities"
+                                TextProperty="Name"
+                                ValueProperty="CityID"
+                                AllowClear="true"
+                                AllowFiltering="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                Placeholder="All Cities"
+                                @bind-Value="_filter.CityID"
+                                Change="@EmitFilterAsync" />
+            </div>
+
+            <!-- Election Cycle -->
+            <div class="col-xl-3 col-lg-4 col-md-6 col-12">
+                <label class="col-form-label fw-bold">Election</label>
+                <RadzenDropDown class="form-control"
+                                Data="@_elections"
+                                TextProperty="Title"
+                                ValueProperty="ElectionID"
+                                AllowClear="true"
+                                Placeholder="All Elections"
+                                @bind-Value="_filter.ElectionID"
+                                Change="@EmitFilterAsync" />
+            </div>
+
+            <!-- Assembly Type -->
+            <div class="col-xl-2 col-lg-4 col-md-6 col-12">
+                <label class="col-form-label fw-bold">Assembly Type</label>
+                <RadzenDropDown class="form-control"
+                                Data="@_assemblyTypes"
+                                TextProperty="Title"
+                                ValueProperty="AssemblyTypeID"
+                                AllowClear="true"
+                                Placeholder="All Types"
+                                @bind-Value="_filter.AssemblyTypeID"
+                                Change="@EmitFilterAsync" />
+            </div>
+
+            <!-- Party -->
+            <div class="col-xl-3 col-lg-4 col-md-6 col-12">
+                <label class="col-form-label fw-bold">Party</label>
+                <RadzenDropDown class="form-control"
+                                Data="@_parties"
+                                TextProperty="Title"
+                                ValueProperty="PartyID"
+                                AllowClear="true"
+                                AllowFiltering="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                Placeholder="All Parties"
+                                @bind-Value="_filter.PartyID"
+                                Change="@EmitFilterAsync" />
+            </div>
+
+            <!-- Result Status -->
+            <div class="col-xl-2 col-lg-4 col-md-6 col-12">
+                <label class="col-form-label fw-bold">Result Status</label>
+                <RadzenDropDown class="form-control"
+                                Data="@_statusOptions"
+                                TextProperty="Label"
+                                ValueProperty="Value"
+                                @bind-Value="_filter.ResultStatus"
+                                Change="@EmitFilterAsync" />
+            </div>
+
+            <!-- Clear & Count -->
+            <div class="col-xl-2 col-lg-4 col-md-6 col-12 d-flex align-items-center justify-content-between gap-2">
+                <button type="button" class="btn btn-outline-secondary sm-btn" @onclick="ClearAllAsync">
+                    Clear All
+                </button>
+                <span class="badge bg-primary p-2">@TotalCount Results</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public EventCallback<DashboardFilterRequest> OnFilterChanged { get; set; }
+    [Parameter] public int TotalCount { get; set; }
+    [Parameter] public bool SyncQueryString { get; set; } = true;
+
+    private DashboardFilterRequest _filter = new();
+    private List<CountryVM> _countries = new();
+    private List<ProvinceStateVM> _provinces = new();
+    private List<CityVM> _cities = new();
+    private List<ElectionVM> _elections = new();
+    private List<AssemblyTypeVM> _assemblyTypes = new();
+    private List<PartyVM> _parties = new();
+
+    private CancellationTokenSource? _debounceCts;
+
+    private record StatusOption(string Value, string Label);
+    private readonly List<StatusOption> _statusOptions = new()
+    {
+        new("All", "All Statuses"),
+        new("WinnerDeclared", "Winner Declared"),
+        new("Leading", "Counting / Leading"),
+        new("Pending", "Pending / No Results")
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _countries = await _GeoService.GetCountriesAsync(onlyActive: true);
+        _elections = await _DashboardService.GetElectionsAsync();
+        _assemblyTypes = await _DashboardService.GetAssemblyTypesAsync();
+        _parties = await _DashboardService.GetPartiesAsync();
+
+        if (SyncQueryString)
+            ReadFromQueryString();
+
+        _provinces = await _GeoService.GetProvinceStatesAsync(_filter.CountryID);
+        _cities = await _GeoService.GetCitiesAsync(_filter.CountryID, _filter.ProvinceStateID);
+
+        await OnFilterChanged.InvokeAsync(_filter);
+    }
+
+    private void ReadFromQueryString()
+    {
+        var uri = _Nav.ToAbsoluteUri(_Nav.Uri);
+        var q = QueryHelpers.ParseQuery(uri.Query);
+
+        if (q.TryGetValue("q", out var search)) _filter.SearchText = search.ToString();
+        if (q.TryGetValue("country", out var c) && int.TryParse(c, out var cid)) _filter.CountryID = cid;
+        if (q.TryGetValue("province", out var p) && int.TryParse(p, out var pid)) _filter.ProvinceStateID = pid;
+        if (q.TryGetValue("city", out var ci) && int.TryParse(ci, out var ciid)) _filter.CityID = ciid;
+        if (q.TryGetValue("election", out var el) && int.TryParse(el, out var elid)) _filter.ElectionID = elid;
+        if (q.TryGetValue("assembly", out var assem) && int.TryParse(assem, out var aid)) _filter.AssemblyTypeID = aid;
+        if (q.TryGetValue("party", out var pa) && int.TryParse(pa, out var paid)) _filter.PartyID = paid;
+        if (q.TryGetValue("status", out var st) && !string.IsNullOrWhiteSpace(st)) _filter.ResultStatus = st.ToString();
+    }
+
+    private void UpdateQueryString()
+    {
+        if (!SyncQueryString) return;
+
+        var query = new Dictionary<string, string?>();
+        if (!string.IsNullOrWhiteSpace(_filter.SearchText)) query["q"] = _filter.SearchText;
+        if (_filter.CountryID > 0) query["country"] = _filter.CountryID.ToString();
+        if (_filter.ProvinceStateID > 0) query["province"] = _filter.ProvinceStateID.ToString();
+        if (_filter.CityID > 0) query["city"] = _filter.CityID.ToString();
+        if (_filter.ElectionID > 0) query["election"] = _filter.ElectionID.ToString();
+        if (_filter.AssemblyTypeID > 0) query["assembly"] = _filter.AssemblyTypeID.ToString();
+        if (_filter.PartyID > 0) query["party"] = _filter.PartyID.ToString();
+        if (_filter.ResultStatus != "All") query["status"] = _filter.ResultStatus;
+
+        var basePath = _Nav.Uri.Split('?')[0];
+        var newUri = query.Count > 0 ? QueryHelpers.AddQueryString(basePath, query!) : basePath;
+        _Nav.NavigateTo(newUri, replace: true);
+    }
+
+    private async Task OnSearchInput(ChangeEventArgs e)
+    {
+        _filter.SearchText = e.Value?.ToString();
+        _debounceCts?.Cancel();
+        _debounceCts = new CancellationTokenSource();
+        var token = _debounceCts.Token;
+
+        try
+        {
+            await Task.Delay(300, token);
+            await EmitFilterAsync();
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    private async Task OnCountryChangedAsync(object _)
+    {
+        _filter.ProvinceStateID = null;
+        _filter.CityID = null;
+        _provinces = await _GeoService.GetProvinceStatesAsync(_filter.CountryID);
+        _cities = await _GeoService.GetCitiesAsync(_filter.CountryID, null);
+        await EmitFilterAsync();
+    }
+
+    private async Task OnProvinceChangedAsync(object _)
+    {
+        _filter.CityID = null;
+        _cities = await _GeoService.GetCitiesAsync(_filter.CountryID, _filter.ProvinceStateID);
+        await EmitFilterAsync();
+    }
+
+    private async Task ClearAllAsync()
+    {
+        _filter = new DashboardFilterRequest();
+        _provinces = await _GeoService.GetProvinceStatesAsync(null);
+        _cities = await _GeoService.GetCitiesAsync(null, null);
+        await EmitFilterAsync();
+    }
+
+    private async Task EmitFilterAsync()
+    {
+        UpdateQueryString();
+        await OnFilterChanged.InvokeAsync(_filter);
+    }
+
+    public void Dispose()
+    {
+        _debounceCts?.Cancel();
+        _debounceCts?.Dispose();
+    }
+}

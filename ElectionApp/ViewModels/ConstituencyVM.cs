@@ -23,6 +23,12 @@ namespace ElectionApp.ViewModels
                 return ConstituencyNo + " " + UrduTitle;
             }
         }
+        public int? CityID { get; set; }
+        public string? CityName { get; set; }
+        public int? ProvinceStateID { get; set; }
+        public string? ProvinceStateName { get; set; }
+        public int? CountryID { get; set; }
+        public string? CountryName { get; set; }
         public List<ElectionTemplateVM>? ElectionTemplates { get; set; }
         public List<CandidateConstituencyVM>? CandidateConstituencies { get; set; }
     }

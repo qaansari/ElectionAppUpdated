@@ -23,34 +23,4 @@
     <PackageReference Include="Syncfusion.Blazor" Version="23.2.7" />
   </ItemGroup>
 
-  <ItemGroup>
-    <!-- <None Include="wwwroot\assets\fonts\ico-font\icofont.woff2" />
-    <None Include="wwwroot\assets\fonts\webfonts\fa-brands-400.svg" />
-    <None Include="wwwroot\assets\fonts\webfonts\fa-brands-400.woff2" />
-    <None Include="wwwroot\assets\fonts\webfonts\fa-regular-400.svg" />
-    <None Include="wwwroot\assets\fonts\webfonts\fa-regular-400.woff2" />
-    <None Include="wwwroot\assets\fonts\webfonts\fa-solid-900.svg" />
-    <None Include="wwwroot\assets\fonts\webfonts\fa-solid-900.woff2" />
-    <None Include="wwwroot\assets\js\apexchart\apexcharts.min.js" />
-    <None Include="wwwroot\assets\js\apexchart\control-chart-apexcharts.js" />
-    <None Include="wwwroot\assets\js\bootstrap.min.js" />
-    <None Include="wwwroot\assets\js\calendar.min.js" />
-    <None Include="wwwroot\assets\js\custom.js" />
-    <None Include="wwwroot\assets\js\datatables.min.js" />
-    <None Include="wwwroot\assets\js\dataTables.responsive.min.js" />
-    <None Include="wwwroot\assets\js\jquery.appear.js" />
-    <None Include="wwwroot\assets\js\jquery.countTo.js" />
-    <None Include="wwwroot\assets\js\jquery.min.js" />
-    <None Include="wwwroot\assets\js\jquery.vmap.min.js" />
-    <None Include="wwwroot\assets\js\jquery.vmap.sampledata.js" />
-    <None Include="wwwroot\assets\js\jquery.vmap.world.js" />
-    <None Include="wwwroot\assets\js\nice-select.min.js" />
-    <None Include="wwwroot\assets\js\popper.min.js" />
-    <None Include="wwwroot\assets\js\range.js" />
-    <None Include="wwwroot\assets\js\script.js" />
-    <None Include="wwwroot\assets\js\swiper.min.js" />
-    <None Include="wwwroot\assets\js\tag.js" />
-    <None Include="wwwroot\assets\js\tagging.min.js" /> -->
-  </ItemGroup>
-
 </Project>

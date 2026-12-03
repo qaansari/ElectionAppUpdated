@@ -1,5 +1,7 @@
 using Blazored.LocalStorage;
 using ElectionApp.Helpers;
+using ElectionApp.Helpers.Interfaces;
+using ElectionApp.Helpers.Services;
 using ElectionApp.Models;
 using Mapster;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -38,6 +40,8 @@ namespace ElectionApp
             builder.Services.AddScoped<CustomJwtService>();
             builder.Services.AddScoped<UserSessionService>();
             builder.Services.AddScoped<AuthenticationStateProvider, WebsiteAuthenticator>();
+            builder.Services.AddScoped<IDashboardService, DashboardService>();
+            builder.Services.AddScoped<IGeographyService, GeographyService>();
             //Bearer
             builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>

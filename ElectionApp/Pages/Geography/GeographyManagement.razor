@@ -1,0 +1,391 @@
+﻿@page "/geography"
+@attribute [Authorize]
+@inject IGeographyService _GeoService
+@inject NotificationHelper _NotificationHelper
+@inject DialogService _DialogService
+
+<AuthorizeView Context="authContext">
+    <Authorized>
+        @{
+            int.TryParse(authContext.User.FindFirst("UserID")?.Value, out var currentUserId);
+            if (currentUserId == 0) currentUserId = 1;
+        }
+        <div class="row">
+            <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <h4>Geography Management (Country → Province/State → City)</h4>
+                    </div>
+                    <div class="card-body pb-4">
+                        <RadzenTabs RenderMode="TabRenderMode.Client">
+                            <Tabs>
+                                <!-- TAB 1: COUNTRIES -->
+                                <RadzenTabsItem Text="Countries">
+                                    <RadzenTemplateForm TItem="CountryVM" Data="@_countryModel" Submit="@(() => SaveCountryAsync(currentUserId))">
+                                        <div class="row mb-3">
+                                            <TranslatableFieldPair FieldPrefix="CountryName"
+                                                                   EnglishLabel="Country Name"
+                                                                   UrduLabel="Country Name (Urdu)"
+                                                                   EnglishPlaceholder="e.g. Pakistan"
+                                                                   UrduPlaceholder="e.g. پاکستان"
+                                            @bind-EnglishValue ="_countryModel.Name"
+                                            @bind-UrduValue ="_countryModel.UrduName"
+                                                                   IsUrduRequired="false"
+                                                                   Popup="true" />
+                                            <div class="col-md-4">
+                                                <div class="form-group">
+                                                    <label class="col-form-label">ISO Code <span class="text-danger">*</span></label>
+                                                    <RadzenTextBox Name="CountryIso" class="form-control" Placeholder="e.g. PK" @bind-Value ="_countryModel.IsoCode" MaxLength="5" />
+                                                    <RadzenRequiredValidator Component="CountryIso" Text="ISO Code is required" Popup="true" />
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4 d-flex align-items-center pt-3">
+                                                <RadzenCheckBox @bind-Value ="_countryModel.IsActive" Name="CountryActive" />
+                                                <label for="CountryActive" class="ms-2 mb-0">Is Active</label>
+                                            </div>
+                                            <div class="col-md-4 d-flex align-items-end justify-content-end gap-2">
+                                                @if (_countryModel.CountryID > 0)
+                                                {
+                                                    <button type="button" class="btn btn-secondary sm-btn" @onclick ="ResetCountryForm">Cancel</button>
+                                                }
+                                                <button type="submit" class="effect-btn btn btn-primary sm-btn">
+                                                    @(_countryModel.CountryID == 0 ? "Add Country" : "Update Country")
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </RadzenTemplateForm>
+
+                                    <RadzenDataGrid Data="@_countries" TItem="CountryVM" AllowPaging="true" PageSize="10" AllowSorting="true">
+                                        <Columns>
+                                            <RadzenDataGridColumn TItem="CountryVM" Property="Name" Title="Country" />
+                                            <RadzenDataGridColumn TItem="CountryVM" Property="UrduName" Title="Urdu Name" />
+                                            <RadzenDataGridColumn TItem="CountryVM" Property="IsoCode" Title="ISO" Width="90px" />
+                                            <RadzenDataGridColumn TItem="CountryVM" Property="IsActive" Title="Active" Width="90px">
+                                                <Template Context="c">
+                                                    <span class="badge @(c.IsActive ? "bg-success" : "bg-secondary")">@(c.IsActive ? "Yes" : "No")</span>
+                                                </Template>
+                                            </RadzenDataGridColumn>
+                                            <RadzenDataGridColumn TItem="CountryVM" Title="Actions" Width="130px" Sortable="false">
+                                                <Template Context="c">
+                                                    <button type="button" class="btn btn-sm btn-outline-primary me-1" @onclick ="() => EditCountry(c)" title="Edit">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button type="button" class="btn btn-sm btn-outline-danger" @onclick ="() => DeleteCountryAsync(c.CountryID, currentUserId)" title="Delete">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </Template>
+                                            </RadzenDataGridColumn>
+                                        </Columns>
+                                    </RadzenDataGrid>
+                                </RadzenTabsItem>
+
+                                <!-- TAB 2: PROVINCES / STATES -->
+                                <RadzenTabsItem Text="Provinces / States">
+                                    <RadzenTemplateForm TItem="ProvinceStateVM" Data="@_provinceModel" Submit="@(() => SaveProvinceAsync(currentUserId))">
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label class="col-form-label">Country <span class="text-danger">*</span></label>
+                                                    <RadzenDropDown Name="ProvCountry"
+                                                                    class="form-control"
+                                                                    Data="@_countries"
+                                                                    TextProperty="Name"
+                                                                    ValueProperty="CountryID"
+                                                                    Placeholder="Select Country"
+                                                    @bind-Value ="_provinceModel.CountryID"
+                                                                    Change="@OnProvinceCountryChanged" />
+                                                    <RadzenNumericRangeValidator Min="1" Component="ProvCountry" Text="Country is required" Popup="true" />
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label class="col-form-label">Short Code</label>
+                                                    <RadzenTextBox class="form-control" Placeholder="e.g. PB, SD, KP" @bind-Value ="_provinceModel.ShortCode" MaxLength="10" />
+                                                </div>
+                                            </div>
+                                            <TranslatableFieldPair FieldPrefix="ProvinceName"
+                                                                   EnglishLabel="Province / State Name"
+                                                                   UrduLabel="Province / State (Urdu)"
+                                                                   EnglishPlaceholder="e.g. Punjab"
+                                                                   UrduPlaceholder="e.g. پنجاب"
+                                            @bind-EnglishValue ="_provinceModel.Name"
+                                            @bind-UrduValue ="_provinceModel.UrduName"
+                                                                   IsUrduRequired="false"
+                                                                   Popup="true" />
+                                            <div class="col-12 d-flex justify-content-end gap-2">
+                                                @if (_provinceModel.ProvinceStateID > 0)
+                                                {
+                                                    <button type="button" class="btn btn-secondary sm-btn" @onclick ="ResetProvinceForm">Cancel</button>
+                                                }
+                                                <button type="submit" class="effect-btn btn btn-primary sm-btn">
+                                                    @(_provinceModel.ProvinceStateID == 0 ? "Add Province/State" : "Update Province/State")
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </RadzenTemplateForm>
+
+                                    <RadzenDataGrid Data="@_filteredProvinces" TItem="ProvinceStateVM" AllowPaging="true" PageSize="10" AllowSorting="true">
+                                        <Columns>
+                                            <RadzenDataGridColumn TItem="ProvinceStateVM" Property="CountryName" Title="Country" />
+                                            <RadzenDataGridColumn TItem="ProvinceStateVM" Property="Name" Title="Province / State" />
+                                            <RadzenDataGridColumn TItem="ProvinceStateVM" Property="UrduName" Title="Urdu Name" />
+                                            <RadzenDataGridColumn TItem="ProvinceStateVM" Property="ShortCode" Title="Code" Width="100px" />
+                                            <RadzenDataGridColumn TItem="ProvinceStateVM" Title="Actions" Width="130px" Sortable="false">
+                                                <Template Context="p">
+                                                    <button type="button" class="btn btn-sm btn-outline-primary me-1" @onclick ="() => EditProvince(p)" title="Edit">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button type="button" class="btn btn-sm btn-outline-danger" @onclick ="() => DeleteProvinceAsync(p.ProvinceStateID, currentUserId)" title="Delete">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </Template>
+                                            </RadzenDataGridColumn>
+                                        </Columns>
+                                    </RadzenDataGrid>
+                                </RadzenTabsItem>
+
+                                <!-- TAB 3: CITIES -->
+                                <RadzenTabsItem Text="Cities">
+                                    <RadzenTemplateForm TItem="CityVM" Data="@_cityModel" Submit="@(() => SaveCityAsync(currentUserId))">
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label class="col-form-label">Country <span class="text-danger">*</span></label>
+                                                    <RadzenDropDown Name="CityCountry"
+                                                                    class="form-control"
+                                                                    Data="@_countries"
+                                                                    TextProperty="Name"
+                                                                    ValueProperty="CountryID"
+                                                                    Placeholder="Select Country"
+                                                    @bind-Value ="_cityModel.CountryID"
+                                                                    Change="@OnCityCountryChanged" />
+                                                    <RadzenNumericRangeValidator Min="1" Component="CityCountry" Text="Country is required" Popup="true" />
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label class="col-form-label">Province / State (Optional)</label>
+                                                    <RadzenDropDown class="form-control"
+                                                                    Data="@_cityProvinces"
+                                                                    TextProperty="Name"
+                                                                    ValueProperty="ProvinceStateID"
+                                                                    AllowClear="true"
+                                                                    Placeholder="Select Province / State"
+                                                    @bind-Value ="_cityModel.ProvinceStateID"
+                                                                    Change="@OnCityProvinceChanged" />
+                                                </div>
+                                            </div>
+                                            <TranslatableFieldPair FieldPrefix="CityName"
+                                                                   EnglishLabel="City Name"
+                                                                   UrduLabel="City Name (Urdu)"
+                                                                   EnglishPlaceholder="e.g. Lahore"
+                                                                   UrduPlaceholder="e.g. لاہور"
+                                            @bind-EnglishValue ="_cityModel.Name"
+                                            @bind-UrduValue ="_cityModel.UrduName"
+                                                                   IsUrduRequired="false"
+                                                                   Popup="true" />
+                                            <div class="col-12 d-flex justify-content-end gap-2">
+                                                @if (_cityModel.CityID > 0)
+                                                {
+                                                    <button type="button" class="btn btn-secondary sm-btn" @onclick ="ResetCityForm">Cancel</button>
+                                                }
+                                                <button type="submit" class="effect-btn btn btn-primary sm-btn">
+                                                    @(_cityModel.CityID == 0 ? "Add City" : "Update City")
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </RadzenTemplateForm>
+
+                                    <RadzenDataGrid Data="@_filteredCities" TItem="CityVM" AllowPaging="true" PageSize="10" AllowSorting="true">
+                                        <Columns>
+                                            <RadzenDataGridColumn TItem="CityVM" Property="CountryName" Title="Country" />
+                                            <RadzenDataGridColumn TItem="CityVM" Property="ProvinceStateName" Title="Province / State" />
+                                            <RadzenDataGridColumn TItem="CityVM" Property="Name" Title="City" />
+                                            <RadzenDataGridColumn TItem="CityVM" Property="UrduName" Title="Urdu Name" />
+                                            <RadzenDataGridColumn TItem="CityVM" Title="Actions" Width="130px" Sortable="false">
+                                                <Template Context="city">
+                                                    <button type="button" class="btn btn-sm btn-outline-primary me-1" @onclick ="() => EditCity(city)" title="Edit">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button type="button" class="btn btn-sm btn-outline-danger" @onclick ="() => DeleteCityAsync(city.CityID, currentUserId)" title="Delete">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </Template>
+                                            </RadzenDataGridColumn>
+                                        </Columns>
+                                    </RadzenDataGrid>
+                                </RadzenTabsItem>
+                            </Tabs>
+                        </RadzenTabs>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </Authorized>
+</AuthorizeView>
+
+@code {
+private List<CountryVM>
+_countries = new();
+private List<ProvinceStateVM>
+_filteredProvinces = new();
+private List<ProvinceStateVM>
+_cityProvinces = new();
+private List<CityVM>
+_filteredCities = new();
+
+private CountryVM _countryModel = new() { IsActive = true };
+private ProvinceStateVM _provinceModel = new() { CountryID = 1 };
+private CityVM _cityModel = new() { CountryID = 1 };
+
+protected override async Task OnInitializedAsync()
+{
+await LoadAllAsync();
+}
+
+private async Task LoadAllAsync()
+{
+_countries = await _GeoService.GetCountriesAsync();
+if (_countries.Any() && _provinceModel.CountryID == 0)
+_provinceModel.CountryID = _countries.First().CountryID;
+if (_countries.Any() && _cityModel.CountryID == 0)
+_cityModel.CountryID = _countries.First().CountryID;
+
+_filteredProvinces = await _GeoService.GetProvinceStatesAsync(_provinceModel.CountryID > 0 ? _provinceModel.CountryID : null);
+_cityProvinces = await _GeoService.GetProvinceStatesAsync(_cityModel.CountryID > 0 ? _cityModel.CountryID : null);
+_filteredCities = await _GeoService.GetCitiesAsync(_cityModel.CountryID > 0 ? _cityModel.CountryID : null, _cityModel.ProvinceStateID);
+}
+
+// --- Country Handlers ---
+private async Task SaveCountryAsync(int userId)
+{
+var res = await _GeoService.SaveCountryAsync(_countryModel, userId);
+if (res.Success)
+{
+_NotificationHelper.Message(NotificationSeverity.Success, "Success", res.Message);
+ResetCountryForm();
+await LoadAllAsync();
+}
+else
+{
+_NotificationHelper.Message(NotificationSeverity.Error, "Error", res.Message);
+}
+}
+
+private void EditCountry(CountryVM item) => _countryModel = new CountryVM
+{
+CountryID = item.CountryID,
+Name = item.Name,
+UrduName = item.UrduName,
+IsoCode = item.IsoCode,
+IsActive = item.IsActive
+};
+
+private void ResetCountryForm() => _countryModel = new CountryVM { IsActive = true };
+
+private async Task DeleteCountryAsync(int id, int userId)
+{
+var confirm = await _DialogService.Confirm("Delete this country?", "Confirm", new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" });
+if (confirm != true) return;
+var res = await _GeoService.DeleteCountryAsync(id, userId);
+_NotificationHelper.Message(res.Success ? NotificationSeverity.Success : NotificationSeverity.Error, res.Success ? "Deleted" : "Error", res.Message);
+await LoadAllAsync();
+}
+
+// --- Province Handlers ---
+private async Task OnProvinceCountryChanged(object _)
+{
+_filteredProvinces = await _GeoService.GetProvinceStatesAsync(_provinceModel.CountryID > 0 ? _provinceModel.CountryID : null);
+}
+
+private async Task SaveProvinceAsync(int userId)
+{
+var res = await _GeoService.SaveProvinceStateAsync(_provinceModel, userId);
+if (res.Success)
+{
+_NotificationHelper.Message(NotificationSeverity.Success, "Success", res.Message);
+ResetProvinceForm();
+await LoadAllAsync();
+}
+else
+{
+_NotificationHelper.Message(NotificationSeverity.Error, "Error", res.Message);
+}
+}
+
+private void EditProvince(ProvinceStateVM item) => _provinceModel = new ProvinceStateVM
+{
+ProvinceStateID = item.ProvinceStateID,
+CountryID = item.CountryID,
+Name = item.Name,
+UrduName = item.UrduName,
+ShortCode = item.ShortCode
+};
+
+private void ResetProvinceForm() => _provinceModel = new ProvinceStateVM { CountryID = _provinceModel.CountryID };
+
+private async Task DeleteProvinceAsync(int id, int userId)
+{
+var confirm = await _DialogService.Confirm("Delete this province/state?", "Confirm", new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" });
+if (confirm != true) return;
+var res = await _GeoService.DeleteProvinceStateAsync(id, userId);
+_NotificationHelper.Message(res.Success ? NotificationSeverity.Success : NotificationSeverity.Error, res.Success ? "Deleted" : "Error", res.Message);
+await LoadAllAsync();
+}
+
+// --- City Handlers ---
+private async Task OnCityCountryChanged(object _)
+{
+_cityModel.ProvinceStateID = null;
+_cityProvinces = await _GeoService.GetProvinceStatesAsync(_cityModel.CountryID > 0 ? _cityModel.CountryID : null);
+_filteredCities = await _GeoService.GetCitiesAsync(_cityModel.CountryID > 0 ? _cityModel.CountryID : null, null);
+}
+
+private async Task OnCityProvinceChanged(object _)
+{
+_filteredCities = await _GeoService.GetCitiesAsync(_cityModel.CountryID > 0 ? _cityModel.CountryID : null, _cityModel.ProvinceStateID);
+}
+
+private async Task SaveCityAsync(int userId)
+{
+var res = await _GeoService.SaveCityAsync(_cityModel, userId);
+if (res.Success)
+{
+_NotificationHelper.Message(NotificationSeverity.Success, "Success", res.Message);
+ResetCityForm();
+await LoadAllAsync();
+}
+else
+{
+_NotificationHelper.Message(NotificationSeverity.Error, "Error", res.Message);
+}
+}
+
+private async Task EditCity(CityVM item)
+{
+_cityModel = new CityVM
+{
+CityID = item.CityID,
+CountryID = item.CountryID,
+ProvinceStateID = item.ProvinceStateID,
+Name = item.Name,
+UrduName = item.UrduName
+};
+_cityProvinces = await _GeoService.GetProvinceStatesAsync(item.CountryID);
+}
+
+private void ResetCityForm() => _cityModel = new CityVM
+{
+CountryID = _cityModel.CountryID,
+ProvinceStateID = _cityModel.ProvinceStateID
+};
+
+private async Task DeleteCityAsync(int id, int userId)
+{
+var confirm = await _DialogService.Confirm("Delete this city?", "Confirm", new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" });
+if (confirm != true) return;
+var res = await _GeoService.DeleteCityAsync(id, userId);
+_NotificationHelper.Message(res.Success ? NotificationSeverity.Success : NotificationSeverity.Error, res.Success ? "Deleted" : "Error", res.Message);
+await LoadAllAsync();
+}
+}

@@ -1,8 +1,9 @@
-﻿using Microsoft.Extensions.Caching.Memory;
+﻿using ElectionApp.Helpers.Interfaces;
+using Microsoft.Extensions.Caching.Memory;
 using System.Text;
 using System.Text.Json;
 
-namespace ElectionApp.Helpers
+namespace ElectionApp.Helpers.Services
 {
     public class TranslationService : ITranslationService
     {

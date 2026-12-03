@@ -1,7 +1,9 @@
 ﻿@page "/constituency/{ConstituencyID}"
 @inject IHttpClientFactory _HttpClientFactory
+@inject IGeographyService _GeoService
 @inject NotificationHelper _NotificationHelper
 @inject DialogService _DialogService
+
 <RadzenTemplateForm TItem="ConstituencyVM" Data="@Model" Submit="@Create">
     <div class="row">
         <TranslatableFieldPair FieldPrefix="CandidateConstituencyName"
@@ -12,6 +14,7 @@
                                @bind-EnglishValue="Model.Title"
                                @bind-UrduValue="Model.UrduTitle"
                                Popup="@_popup" />
+
         <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
             <div class="form-group">
                 <label class="col-form-label">Constituency No <span class="text-danger">*</span></label>
@@ -19,6 +22,77 @@
                 <RadzenNumericRangeValidator Min="1" Component="ConstNo" Text="This field is required" Popup="@_popup" />
             </div>
         </div>
+
+        <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
+            <div class="form-group">
+                <label class="col-form-label">Country <span class="text-danger">*</span></label>
+                <RadzenDropDown Name="ConstCountry"
+                                class="form-control"
+                                Data="@_countries"
+                                TextProperty="Name"
+                                ValueProperty="CountryID"
+                                Placeholder="Select Country"
+                                @bind-Value="_selectedCountryId"
+                                Change="@OnCountryChangedAsync" />
+            </div>
+        </div>
+
+        <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
+            <div class="form-group">
+                <label class="col-form-label">Province / State</label>
+                <RadzenDropDown class="form-control"
+                                Data="@_provinces"
+                                TextProperty="Name"
+                                ValueProperty="ProvinceStateID"
+                                AllowClear="true"
+                                Placeholder="All / Select Province"
+                                @bind-Value="_selectedProvinceId"
+                                Change="@OnProvinceChangedAsync" />
+            </div>
+        </div>
+
+        <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
+            <div class="form-group">
+                <div class="d-flex justify-content-between align-items-center">
+                    <label class="col-form-label">City <span class="text-danger">*</span></label>
+                    <button type="button" class="btn btn-link btn-sm p-0" @onclick="() => _showQuickAddCity = !_showQuickAddCity">
+                        @(_showQuickAddCity ? "Close" : "+ Quick Add City")
+                    </button>
+                </div>
+                <RadzenDropDown Name="ConstCity"
+                                class="form-control"
+                                Data="@_cities"
+                                TextProperty="Name"
+                                ValueProperty="CityID"
+                                AllowFiltering="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                Placeholder="Select City"
+                                @bind-Value="Model.CityID" />
+                <RadzenRequiredValidator Component="ConstCity" Text="City is required" Popup="@_popup" />
+            </div>
+        </div>
+
+        @if (_showQuickAddCity)
+        {
+            <div class="col-12 mb-3">
+                <div class="border rounded p-3 bg-light">
+                    <div class="row align-items-end">
+                        <div class="col-md-5">
+                            <label class="col-form-label">New City Name</label>
+                            <RadzenTextBox class="form-control" Placeholder="e.g. Lahore" @bind-Value="_quickCityName" />
+                        </div>
+                        <div class="col-md-5">
+                            <label class="col-form-label">Urdu Name (Optional)</label>
+                            <RadzenTextBox dir="rtl" class="form-control" Placeholder="e.g. لاہور" @bind-Value="_quickCityUrdu" />
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" class="btn btn-success sm-btn w-100" @onclick="QuickAddCityAsync">Add</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
         <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
             <div class="form-group">
                 <button type="submit" class="effect-btn btn btn-primary sm-btn">
@@ -28,23 +102,92 @@
         </div>
     </div>
 </RadzenTemplateForm>
+
 @code {
     [Parameter]
     public string ConstituencyID { get; set; }
     bool _popup = true;
     ResponseBaseModel<ConstituencyVMRsp> ResponseBaseModel = new ResponseBaseModel<ConstituencyVMRsp>();
     public ConstituencyVM Model { get; set; } = new ConstituencyVM();
+
+    private List<CountryVM> _countries = new();
+    private List<ProvinceStateVM> _provinces = new();
+    private List<CityVM> _cities = new();
+    private int _selectedCountryId = 1;
+    private int? _selectedProvinceId;
+
+    private bool _showQuickAddCity = false;
+    private string _quickCityName = string.Empty;
+    private string? _quickCityUrdu;
+
     protected override async Task OnInitializedAsync()
     {
+        _countries = await _GeoService.GetCountriesAsync(onlyActive: true);
+
         if (ConstituencyID != "0")
         {
             ResponseBaseModel = await HttpHelper.GetRequest<ConstituencyVMRsp>(_HttpClientFactory, $"Constituency/{ConstituencyID}");
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 Model = ResponseBaseModel.ResponseObject.VMResponse;
+                _selectedCountryId = Model.CountryID ?? (_countries.FirstOrDefault()?.CountryID ?? 1);
+                _selectedProvinceId = Model.ProvinceStateID;
             }
         }
+        else if (_countries.Any())
+        {
+            _selectedCountryId = _countries.First().CountryID;
+        }
+
+        _provinces = await _GeoService.GetProvinceStatesAsync(_selectedCountryId);
+        _cities = await _GeoService.GetCitiesAsync(_selectedCountryId, _selectedProvinceId);
     }
+
+    private async Task OnCountryChangedAsync(object _)
+    {
+        _selectedProvinceId = null;
+        Model.CityID = null;
+        _provinces = await _GeoService.GetProvinceStatesAsync(_selectedCountryId);
+        _cities = await _GeoService.GetCitiesAsync(_selectedCountryId, null);
+    }
+
+    private async Task OnProvinceChangedAsync(object _)
+    {
+        Model.CityID = null;
+        _cities = await _GeoService.GetCitiesAsync(_selectedCountryId, _selectedProvinceId);
+    }
+
+    private async Task QuickAddCityAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_quickCityName))
+        {
+            _NotificationHelper.Message(NotificationSeverity.Warning, "Required", "Please enter a city name.");
+            return;
+        }
+
+        var res = await _GeoService.SaveCityAsync(new CityVM
+        {
+            CountryID = _selectedCountryId,
+            ProvinceStateID = _selectedProvinceId,
+            Name = _quickCityName,
+            UrduName = _quickCityUrdu
+        }, userId: 1);
+
+        if (res.Success && res.Data != null)
+        {
+            _cities = await _GeoService.GetCitiesAsync(_selectedCountryId, _selectedProvinceId);
+            Model.CityID = res.Data.CityID;
+            _quickCityName = string.Empty;
+            _quickCityUrdu = null;
+            _showQuickAddCity = false;
+            _NotificationHelper.Message(NotificationSeverity.Success, "Added", res.Message);
+        }
+        else
+        {
+            _NotificationHelper.Message(NotificationSeverity.Error, "Error", res.Message);
+        }
+    }
+
     async Task Create()
     {
         if (ConstituencyID == "0")

@@ -84,6 +84,9 @@
                                 <RadzenDataGridColumn TItem="ConstituencyVM" Property="Title" Title="Name" />
                                 <RadzenDataGridColumn TItem="ConstituencyVM" Property="UrduTitle" Title="Name (Urdu)" />
                                 <RadzenDataGridColumn TItem="ConstituencyVM" Property="ConstituencyNo" Title="Constituency No" />
+                                <RadzenDataGridColumn TItem="ConstituencyVM" Property="CountryName" Title="Country" />
+                                <RadzenDataGridColumn TItem="ConstituencyVM" Property="ProvinceStateName" Title="Province / State" />
+                                <RadzenDataGridColumn TItem="ConstituencyVM" Property="CityName" Title="City" />
                                 <RadzenDataGridColumn TItem="ConstituencyVM" Title="Action" Sortable="false" Filterable="false" Width="200px">
                                     <Template Context="data">
                                         <button type="button" class="effect-btn btn btn-primary sm-btn" @onclick="(()=>OpenFormComponentPopup(data.ConstituencyID))"

@@ -2,38 +2,26 @@
 @using ElectionApp.Pages.ElectionTermplates
 @layout EmptyLayout
 @inject DialogService _DialogService
+@inject IDashboardService _DashboardService
 @inject IHttpClientFactory _HttpClientFactory
 @if (!isLoading)
 {
     <div class="container-fluid mt-4">
         <!-- Page Title Start -->
-        <div class="row @(DashboardConstituencyVMList.Count>0?"":"d-none")">
-            <div class="colxl-12 col-lg-12 col-md-12 col-sm-12 col-12">
-                <div class="page-title-wrapper">
-                    <div class="page-title-box">
-                        <div id="example_filter" class="dataTables_filter mr-2">
-                            <h4 class="page-title bold mb-4">
-                                <span class="page_heading">Election Analytics</span>
-                                <span class="d-flex mt-4">
-                                    <label>
-                                        <input type="search" class="form-control" placeholder="Enter text to search" @bind="SearchedText" @onblur="FilterDashboardResults">
-                                    </label>
-                                </span>
-                                <button type="button" class="effect-btn btn btn-primary sm-btn">
-                                    Search
-                                </button>
-                            </h4>
-                        </div>
-                    </div>
+        <div class="row">
+            <div class="col-12">
+                <div class="page-title-wrapper mb-2">
+                    <h4 class="page-title bold">Election Analytics</h4>
                     <div class="breadcrumb-list">
                         <ul>
                             <li class="breadcrumb-link">
-                                @* <a href="/"><i class="fas fa-home mr-2"></i> Back To Login</a> *@
                                 <a href="/electionapp"><i class="fas fa-home mr-2"></i> Back To Login</a>
                             </li>
                         </ul>
                     </div>
                 </div>
+                <DashboardFilterBar OnFilterChanged="ApplyFilterAsync"
+                                    TotalCount="@FilteredDashboardConstituencyVMList.Count" />
             </div>
         </div>
         <!-- Dashboard Start -->
@@ -118,6 +106,7 @@ else
 }
 @code {
     private string SearchedText { get; set; } = "";
+    private DashboardFilterRequest _currentFilter = new();
     public List<DashboardConstituencyVM> DashboardConstituencyVMList { get; set; } = new List<DashboardConstituencyVM>();
     public List<DashboardConstituencyVM> FilteredDashboardConstituencyVMList { get; set; } = new List<DashboardConstituencyVM>();
     public ResponseBaseModel<DashboardConstituencyVMListRsp> ResponseBaseModel { get; set; } = new ResponseBaseModel<DashboardConstituencyVMListRsp>();
@@ -143,6 +132,16 @@ else
                 FilteredDashboardConstituencyVMList = DashboardConstituencyVMList.ToList();
             }
         }
+    }
+    private async Task ApplyFilterAsync(DashboardFilterRequest filter)
+    {
+        _currentFilter = filter;
+        var data = await _DashboardService.GetConstituenciesDataAsync(filter);
+        FilteredDashboardConstituencyVMList = data
+            .OrderByDescending(x => x.Candidates != null && x.Candidates.Any()
+                ? x.Candidates.Max(c => c.UpdatedDateTime)
+                : DateTime.MinValue)
+            .ToList();
     }
     //Open Result Template Popup
     public async Task OpenResultTemplateDetailPopup(int ElectionTemplateID)

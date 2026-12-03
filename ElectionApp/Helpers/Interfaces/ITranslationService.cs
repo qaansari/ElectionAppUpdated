@@ -1,4 +1,4 @@
-﻿namespace ElectionApp.Helpers
+﻿namespace ElectionApp.Helpers.Interfaces
 {
     public sealed record TranslationResult(
         bool Success,
