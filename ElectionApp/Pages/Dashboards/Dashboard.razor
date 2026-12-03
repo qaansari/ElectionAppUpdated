@@ -148,7 +148,6 @@
         await _DialogService.OpenAsync<ResultTemplatePopup>($"Results Details (نتائج کی تفصیلات)",
             new Dictionary<string, object>() { { "ElectionTemplateID", ElectionTemplateID + "" } },
             new DialogOptions() { Width = "1000px", Resizable = true, Draggable = true });
-        await ApplyFilterAsync(_currentFilter);
     }
 
     public async Task OpenDetailPopup(int ElectionTemplateID)
