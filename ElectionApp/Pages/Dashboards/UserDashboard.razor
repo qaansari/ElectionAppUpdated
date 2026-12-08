@@ -135,6 +135,7 @@ else
     }
     private async Task ApplyFilterAsync(DashboardFilterRequest filter)
     {
+        isLoading = true;
         _currentFilter = filter;
         var data = await _DashboardService.GetConstituenciesDataAsync(filter);
         FilteredDashboardConstituencyVMList = data
@@ -142,6 +143,7 @@ else
                 ? x.Candidates.Max(c => c.UpdatedDateTime)
                 : DateTime.MinValue)
             .ToList();
+        isLoading = false;
     }
     //Open Result Template Popup
     public async Task OpenResultTemplateDetailPopup(int ElectionTemplateID)

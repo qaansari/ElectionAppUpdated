@@ -60,13 +60,13 @@ namespace ElectionApp
         };
     });
             //CS
-            builder.Services.AddDbContext<AppDbContext>(options =>
+            builder.Services.AddDbContextFactory<AppDbContext>(options =>
             {
                 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
                 options.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
                 options.ConfigureWarnings(w =>
-                w.Ignore(RelationalEventId.PendingModelChangesWarning));
-            });
+                    w.Ignore(RelationalEventId.PendingModelChangesWarning));
+            }, ServiceLifetime.Scoped);
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("NewPolicy", builder =>

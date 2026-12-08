@@ -129,7 +129,7 @@
     protected override async Task OnInitializedAsync()
     {
         Model = await _DashboardService.GetSummaryAsync();
-        await ApplyFilterAsync(_currentFilter);
+        //await ApplyFilterAsync(_currentFilter);
     }
 
     private async Task ApplyFilterAsync(DashboardFilterRequest filter)
