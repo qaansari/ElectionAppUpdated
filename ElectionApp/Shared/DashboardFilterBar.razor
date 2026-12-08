@@ -147,18 +147,18 @@
 
     protected override async Task OnInitializedAsync()
     {
+        if (SyncQueryString)
+            ReadFromQueryString();
+
+        // Trigger the initial data load immediately before fetching dropdown lookups
+        await OnFilterChanged.InvokeAsync(_filter);
+
         _countries = await _GeoService.GetCountriesAsync(onlyActive: true);
         _elections = await _DashboardService.GetElectionsAsync();
         _assemblyTypes = await _DashboardService.GetAssemblyTypesAsync();
         _parties = await _DashboardService.GetPartiesAsync();
-
-        if (SyncQueryString)
-            ReadFromQueryString();
-
         _provinces = await _GeoService.GetProvinceStatesAsync(_filter.CountryID);
         _cities = await _GeoService.GetCitiesAsync(_filter.CountryID, _filter.ProvinceStateID);
-
-        await OnFilterChanged.InvokeAsync(_filter);
     }
 
     private void ReadFromQueryString()

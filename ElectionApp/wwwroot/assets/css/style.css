@@ -13,9 +13,9 @@ Author:
     --white: #ffffff;
     --off-white: #f8f8f8;
     --border-color: #efefef;
-    --muted: #181818;
-    --primary: #11a1fd;
-    --primary-light: #11a1fd;
+    --muted: #000000;
+    --primary: #3482d4;
+    --primary-light: #3482d4;
     --secondary: #272e48;
     --secondary-light: #315f72;
     --danger: #e81a46;
@@ -37,7 +37,7 @@ Author:
     --rating: #ffca2b;
     --price: #ff6b50;
     --light-bg: #fbf2f2;
-    --txt: #181818;
+    --txt: #000000;
     --title-color: #272e48;
 }
 
@@ -6892,7 +6892,7 @@ ul.colors li {
     }
 
     ul.colors li #style {
-        background: #11a1fd;
+        background: #3482d4;
     }
 
     ul.colors li p {
