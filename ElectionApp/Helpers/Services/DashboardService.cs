@@ -3,6 +3,7 @@ using ElectionApp.ViewModels;
 using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Syncfusion.Blazor.RichTextEditor;
 
 namespace ElectionApp.Helpers
 {
@@ -236,6 +237,8 @@ namespace ElectionApp.Helpers
 
                     var vm = _mapper.Map<DashboardConstituencyVM>(m);
                     vm.ElectionTemplateID = electionTemplateId;
+                    vm.TotalPollingStations = et?.TotalPollingStations ?? 0;
+                    vm.ResultPollingStations = et?.ResultPollingStations ?? 0;
                     vm.Candidates = candidateVMs;
                     vm.CandidateEnglishNames = string.Join(",", mappedCandidates.Select(c => c.Name));
                     vm.CandidateUrduNames = string.Join(",", mappedCandidates.Select(c => c.UrduName));

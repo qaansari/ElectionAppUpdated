@@ -3,6 +3,7 @@
 @inject NotificationHelper _NotificationHelper
 @inject DialogService _DialogService
 @inject IJSRuntime JSRuntime
+@inject ElectionLiveUpdateService _LiveUpdates
 <div class="row">
     <div class="col-md-4">
         <div class="form-group">
@@ -262,7 +263,7 @@
         if (ResultTemplateResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
         {
             _NotificationHelper.Message(NotificationSeverity.Success, "Updated", $"{ResultTemplateResponseBaseModel.Message}");
-
+            await _LiveUpdates.NotifyResultsUpdatedAsync(Convert.ToInt32(ElectionTemplateID));
         }
         else
         {

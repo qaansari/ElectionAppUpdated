@@ -3,6 +3,8 @@
 @layout EmptyLayout
 @inject DialogService _DialogService
 @inject IDashboardService _DashboardService
+@implements IDisposable
+@inject ElectionLiveUpdateService _LiveUpdates
 
 <div class="container-fluid mt-4">
     <!-- Page Title Start -->
@@ -20,6 +22,7 @@
             </div>
             <DashboardFilterBar OnFilterChanged="ApplyFilterAsync"
                                 TotalCount="@FilteredDashboardConstituencyVMList.Count" />
+            <PartySeatTallyBar Constituencies="@FilteredDashboardConstituencyVMList" />
         </div>
     </div>
     @if (!isLoading)
@@ -30,58 +33,12 @@
             {
                 foreach (var _constituency in FilteredDashboardConstituencyVMList)
                 {
-                    <div class="col-md-4">
+                    <div class="col-md-4 mb-2">
                         <!-- Start Card-->
-                        <div class="card ad-info-card">
-                            <div class="card-body dd-flex align-items-center">
-                                <div class="icon-info">
-                                    <i class="fas fa-bookmark fs-1"></i>
-                                </div>
-                                <div class="icon-info-text">
-                                    <h5 class="ad-title">
-                                        @(_constituency.Constituency.Title)
-                                        @(_constituency.AssemblyType.ShortTitle)
-                                        @(_constituency.Constituency.ConstituencyNo)
-                                    </h5>
-                                    @if (_constituency.Candidates != null && _constituency.Candidates.Count() > 0)
-                                    {
-                                        var UpdatedDateTime = _constituency.Candidates.Max(c => c.UpdatedDateTime);
-                                        if (UpdatedDateTime != null)
-                                        {
-                                            <p class="text-muted">
-                                                Updated at
-                                                <strong>@(UpdatedDateTime.Value.ToString("dd-MM-yyyy HH:mm"))</strong>
-                                            </p>
-                                        }
-                                    }
-                                    <div class="row">
-                                        <div class="col-12">
-                                            <div class="mt-2">
-                                                @if (_constituency.Candidates != null && _constituency.Candidates.Count() > 0)
-                                                {
-                                                    <button type="button" class="btn btn-primary sm-btn mr-2" @onclick="(()=>OpenCandidatesDetailPopup(_constituency.Candidates))"
-                                                            data-bs-toggle="tooltip" data-bs-placement="top" title="View Candidates">
-                                                        Candidates
-                                                    </button>
-
-                                                    <button type="button" class="btn btn-primary sm-btn mr-2" @onclick="(()=>OpenResultTemplateDetailPopup(_constituency.ElectionTemplateID))"
-                                                            data-bs-toggle="tooltip" data-bs-placement="top" title="View Results">
-                                                        Results
-                                                    </button>
-                                                }
-                                                @if (_constituency.ElectionTemplateID != 0)
-                                                {
-                                                    <button type="button" class="btn btn-primary sm-btn mr-2" @onclick="(()=>OpenDetailPopup(_constituency.ElectionTemplateID))"
-                                                            data-bs-toggle="tooltip" data-bs-placement="top" title="View Details">
-                                                        Details
-                                                    </button>
-                                                }
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        <ConstituencyCard Constituency="_constituency"
+                                          OnViewCandidates="OpenCandidatesDetailPopup"
+                                          OnViewResults="OpenResultTemplateDetailPopup"
+                                          OnViewDetails="OpenDetailPopup" />
                     </div>
                 }
             }
@@ -103,6 +60,11 @@
     public List<DashboardConstituencyVM> FilteredDashboardConstituencyVMList { get; set; } = new List<DashboardConstituencyVM>();
     public ResponseBaseModel<DashboardConstituencyVMListRsp> ResponseBaseModel { get; set; } = new ResponseBaseModel<DashboardConstituencyVMListRsp>();
     public bool isLoading = true;
+    protected override async Task OnInitializedAsync()
+    {
+        _LiveUpdates.OnResultsUpdated += HandleLiveUpdateAsync;
+        //await ApplyFilterAsync(_currentFilter);
+    }
     private async Task ApplyFilterAsync(DashboardFilterRequest filter)
     {
         isLoading = true;
@@ -151,5 +113,18 @@
         {
             FilteredDashboardConstituencyVMList = DashboardConstituencyVMList.ToList();
         }
+    }
+    private async Task HandleLiveUpdateAsync(int electionTemplateId)
+    {
+        await InvokeAsync(async () =>
+        {
+            await ApplyFilterAsync(_currentFilter);
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        _LiveUpdates.OnResultsUpdated -= HandleLiveUpdateAsync;
     }
 }

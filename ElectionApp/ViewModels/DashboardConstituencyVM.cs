@@ -43,6 +43,11 @@
                 }
             }
         }
+        public int TotalPollingStations { get; set; }
+        public int ResultPollingStations { get; set; }
+        public int PollingProgressPercent => TotalPollingStations > 0
+    ? (int)Math.Round((double)ResultPollingStations * 100 / TotalPollingStations)
+    : 0;
     }
     public class DashboardConstituencyVMListRsp
     {

@@ -1,0 +1,36 @@
+﻿@if (_partyTallies.Any())
+{
+    <div class="card mb-4">
+        <div class="card-body py-2">
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <span class="fw-bold text-uppercase small text-muted">Party Seat Tally:</span>
+                @foreach (var party in _partyTallies)
+                {
+                    <div class="border rounded px-3 py-1 bg-light d-flex align-items-center gap-2">
+                        <span class="fw-bold">@party.PartyName</span>
+                        <span class="badge bg-success" title="Won">@party.Won W</span>
+                        <span class="badge bg-warning text-dark" title="Leading">@party.Leading L</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public List<DashboardConstituencyVM> Constituencies { get; set; } = new();
+
+    private List<PartyTallyItem> _partyTallies => Constituencies
+        .SelectMany(c => c.Candidates ?? Enumerable.Empty<CandidateVM>())
+        .Where(c => (c.IsWinner || c.IsLeading) && !string.IsNullOrWhiteSpace(c.PartyEnglishName))
+        .GroupBy(c => c.PartyEnglishName!)
+        .Select(g => new PartyTallyItem(
+            g.Key,
+            g.Count(x => x.IsWinner),
+            g.Count(x => x.IsLeading && !x.IsWinner)))
+        .OrderByDescending(x => x.Won + x.Leading)
+        .Take(8)
+        .ToList();
+
+    private record PartyTallyItem(string PartyName, int Won, int Leading);
+}

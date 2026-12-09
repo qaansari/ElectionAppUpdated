@@ -42,6 +42,7 @@ namespace ElectionApp
             builder.Services.AddScoped<AuthenticationStateProvider, WebsiteAuthenticator>();
             builder.Services.AddScoped<IDashboardService, DashboardService>();
             builder.Services.AddScoped<IGeographyService, GeographyService>();
+            builder.Services.AddSingleton<ElectionLiveUpdateService>();
             //Bearer
             builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>

@@ -1,0 +1,117 @@
+﻿<div class="card ad-info-card h-100 shadow-sm">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+                <h5 class="ad-title mb-1">
+                    @Constituency.Constituency?.Title
+                    <span class="badge bg-secondary ms-1">
+                        @Constituency.AssemblyType?.ShortTitle-@Constituency.Constituency?.ConstituencyNo
+                    </span>
+                </h5>
+                @if (!string.IsNullOrWhiteSpace(Constituency.Constituency?.CityName))
+                {
+                    <small class="text-muted">
+                        <i class="fas fa-map-marker-alt me-1"></i>
+                        @Constituency.Constituency.CityName
+                        @if (!string.IsNullOrWhiteSpace(Constituency.Constituency.CountryName))
+                        {
+                            <span>, @Constituency.Constituency.CountryName</span>
+                        }
+                    </small>
+                }
+            </div>
+            @{
+                var updated = Constituency.Candidates?.Max(c => c.UpdatedDateTime);
+            }
+            @if (updated != null)
+            {
+                <small class="text-muted">@updated.Value.ToString("dd-MM HH:mm")</small>
+            }
+        </div>
+        <!-- Polling Stations Progress -->
+        @if (Constituency.TotalPollingStations > 0)
+        {
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small text-muted mb-1">
+                    <span>Polling Stations</span>
+                    <span>@Constituency.ResultPollingStations / @Constituency.TotalPollingStations (@Constituency.PollingProgressPercent%)</span>
+                </div>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar bg-info"
+                         role="progressbar"
+                         style="width: @Constituency.PollingProgressPercent%">
+                    </div>
+                </div>
+            </div>
+        }
+        <!-- Top 2 Candidates -->
+        @{
+            var topTwo = Constituency.Candidates?
+                .OrderByDescending(c => c.IsWinner)
+                .ThenByDescending(c => c.IsLeading)
+                .ThenByDescending(c => c.NoOfVotes)
+                .Take(2)
+                .ToList() ?? new List<CandidateVM>();
+
+            var leadMargin = topTwo.Count == 2 ? topTwo[0].NoOfVotes - topTwo[1].NoOfVotes : 0;
+        }
+        @if (topTwo.Any())
+        {
+            <div class="list-group list-group-flush mb-3">
+                @for (int i = 0; i < topTwo.Count; i++)
+                {
+                    var cand = topTwo[i];
+                    <div class="list-group-item px-0 py-1 d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong class="me-1">@cand.Name</strong>
+                            <small class="text-muted">(@cand.PartyEnglishName)</small>
+                            @if (cand.IsWinner)
+                            {
+                                <span class="badge bg-success ms-1">Winner</span>
+                            }
+                            else if (cand.IsLeading)
+                            {
+                                <span class="badge bg-warning text-dark ms-1">Leading</span>
+                            }
+                        </div>
+                        <div class="text-end">
+                            <span class="fw-bold">@cand.NoOfVotes.ToString("N0")</span>
+                            @if (i == 0 && leadMargin > 0)
+                            {
+                                <small class="text-success d-block">+@leadMargin.ToString("N0")</small>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        <!-- Action Buttons -->
+        <div class="d-flex flex-wrap gap-2">
+            @if (Constituency.Candidates != null && Constituency.Candidates.Any())
+            {
+                <button type="button" class="btn btn-primary sm-btn"
+                        @onclick="() => OnViewCandidates.InvokeAsync(Constituency.Candidates)">
+                    Candidates
+                </button>
+                <button type="button" class="btn btn-primary sm-btn"
+                        @onclick="() => OnViewResults.InvokeAsync(Constituency.ElectionTemplateID)">
+                    Results
+                </button>
+            }
+            @if (Constituency.ElectionTemplateID != 0)
+            {
+                <button type="button" class="btn btn-outline-primary sm-btn"
+                        @onclick="() => OnViewDetails.InvokeAsync(Constituency.ElectionTemplateID)">
+                    Details
+                </button>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DashboardConstituencyVM Constituency { get; set; } = new();
+    [Parameter] public EventCallback<List<CandidateVM>> OnViewCandidates { get; set; }
+    [Parameter] public EventCallback<int> OnViewResults { get; set; }
+    [Parameter] public EventCallback<int> OnViewDetails { get; set; }
+}

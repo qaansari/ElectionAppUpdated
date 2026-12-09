@@ -818,5 +818,28 @@ namespace ElectionApp.Controllers
                 return BadRequest(TRsp);
             }
         }
+        //Get Result History for a specific Election Template
+        [HttpGet("ResultHistory/{electionTemplateId:int}")]
+        public async Task<IActionResult> GetResultHistory(int electionTemplateId)
+        {
+            var history = await _dbContext.ResultTemplateHistories
+                .Include(h => h.ResultTemplate)
+                    .ThenInclude(rt => rt.Candidate)
+                .Include(h => h.CreatedByUser)
+                .Where(h => !h.IsDeleted && h.ResultTemplate.ElectionTemplateID == electionTemplateId)
+                .OrderByDescending(h => h.CreatedDateTime)
+                .Take(25)
+                .Select(h => new
+                {
+                    CandidateName = h.ResultTemplate.Candidate.Name,
+                    h.Description,
+                    UpdatedBy = h.CreatedByUser != null ? h.CreatedByUser.FirstName + " " + h.CreatedByUser.LastName : "System",
+                    h.CreatedDateTime
+                })
+                .AsNoTracking()
+                .ToListAsync();
+
+            return Ok(history);
+        }
     }
 }
