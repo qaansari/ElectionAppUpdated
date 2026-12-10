@@ -1,5 +1,5 @@
 ﻿@page "/party/{PartyID}"
-@inject IHttpClientFactory _HttpClientFactory
+@inject IApiClient _client
 @inject NotificationHelper _NotificationHelper
 @inject DialogService _DialogService
 <RadzenTemplateForm TItem="PartyVM" Data="@Model" Submit="@Create">
@@ -47,7 +47,7 @@
     {
         if (PartyID != "0")
         {
-            ResponseBaseModel = await HttpHelper.GetRequest<PartyVMRsp>(_HttpClientFactory, $"Party/{PartyID}");
+            ResponseBaseModel = await _client.GetRequest<PartyVMRsp>( $"Party/{PartyID}");
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 Model = ResponseBaseModel.ResponseObject.VMResponse;
@@ -63,7 +63,7 @@
         if (PartyID == "0")
         {
             Model.ImageBase64String = _ImageBase64String;
-            ResponseBaseModel = await HttpHelper.PostRequest<PartyVM, PartyVMRsp>(_HttpClientFactory, "Party", Model);
+            ResponseBaseModel = await _client.PostRequest<PartyVM, PartyVMRsp>( "Party", Model);
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 _NotificationHelper.Message(NotificationSeverity.Success, "Added", $"{ResponseBaseModel.Message}");
@@ -81,7 +81,7 @@
         else
         {
             Model.ImageBase64String = _ImageBase64String;
-            ResponseBaseModel = await HttpHelper.PostRequest<PartyVM, PartyVMRsp>(_HttpClientFactory, "Party", Model, isUpdateRequest: true);
+            ResponseBaseModel = await _client.PostRequest<PartyVM, PartyVMRsp>( "Party", Model, isUpdateRequest: true);
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 _NotificationHelper.Message(NotificationSeverity.Success, "Updated", $"{ResponseBaseModel.Message}");

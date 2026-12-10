@@ -1,7 +1,7 @@
 ﻿@page "/constituencies"
 @attribute [Authorize]
 @inject DialogService _DialogService
-@inject IHttpClientFactory _HttpClientFactory
+@inject IApiClient _client
 @inject NotificationHelper _NotificationHelper
 <AuthorizeView>
     <Authorized>
@@ -14,11 +14,14 @@
                     <div class="card-header">
                         <h4>
                             Constituencies
-                            <span class="float-right">
-                                <button type="button" class="effect-btn btn btn-primary sm-btn" @onclick="(()=>OpenFormComponentPopup(0))">
-                                    Add @_PageTitle
-                                </button>
-                            </span>
+                           <span class="float-right">
+    <button type="button" class="effect-btn btn btn-success sm-btn mr-2" @onclick="OpenImportPopup">
+        <i class="fas fa-file-import mr-1"></i> Import
+    </button>
+    <button type="button" class="effect-btn btn btn-primary sm-btn" @onclick="(()=>OpenFormComponentPopup(0))">
+        Add @_PageTitle
+    </button>
+</span>
                         </h4>
                     </div>
                     <div class="card-body pb-4">
@@ -123,19 +126,33 @@
     //On Init
     protected override async Task OnInitializedAsync()
     {
-        ResponseBaseModel = await HttpHelper.GetRequest<ConstituencyVMListRsp>(_HttpClientFactory, "Constituency");
+        ResponseBaseModel = await _client.GetRequest<ConstituencyVMListRsp>( "Constituency");
         if (ResponseBaseModel.ResponseObject.VMResponse.Any())
         {
             Constituencies = ResponseBaseModel.ResponseObject.VMResponse;
         }
     }
+    //Open Import Popup
+    public async Task OpenImportPopup()
+{
+    await _DialogService.OpenAsync<ConstituencyImportComponent>(
+        $"Import {_PageTitle}",
+        null,
+        new DialogOptions() { Width = "650px", Resizable = true, Draggable = true });
+
+    ResponseBaseModel = await _client.GetRequest<ConstituencyVMListRsp>("Constituency");
+    if (ResponseBaseModel?.ResponseObject?.VMResponse?.Any() == true)
+    {
+        Constituencies = ResponseBaseModel.ResponseObject.VMResponse;
+    }
+}
     //Open Add / Update Popup
     public async Task OpenFormComponentPopup(int ConstituencyID)
     {
         var popup = await _DialogService.OpenAsync<ConstituencyFormComponent>($"{_PageTitle}",
                  new Dictionary<string, object>() { { "ConstituencyID", ConstituencyID + "" } },
                  new DialogOptions() { Width = "700px", Resizable = true, Draggable = true });
-        ResponseBaseModel = await HttpHelper.GetRequest<ConstituencyVMListRsp>(_HttpClientFactory, "Constituency");
+        ResponseBaseModel = await _client.GetRequest<ConstituencyVMListRsp>( "Constituency");
         if (ResponseBaseModel.ResponseObject.VMResponse.Any())
         {
             Constituencies = ResponseBaseModel.ResponseObject.VMResponse;
@@ -147,7 +164,7 @@
         var confirmation = await _DialogService.Confirm($"Are you sure you want to delete this {_PageTitle}?", $"Delete {_PageTitle}", new ConfirmOptions() { OkButtonText = "Yes", CancelButtonText = "No" });
         if (confirmation == true)
         {
-            ResponseBaseModel = await HttpHelper.GetRequest<ConstituencyVMListRsp>(_HttpClientFactory, $"Constituency/Delete/{id}");
+            ResponseBaseModel = await _client.GetRequest<ConstituencyVMListRsp>( $"Constituency/Delete/{id}");
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 Constituencies.Remove(Constituencies.FirstOrDefault(x => x.ConstituencyID == id));

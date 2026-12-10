@@ -1,5 +1,5 @@
 ﻿@page "/templatedetail/{ElectionTemplateID}"
-@inject IHttpClientFactory _HttpClientFactory
+@inject IApiClient _client
 @inject IJSRuntime JSRuntime
 @inject NotificationHelper _NotificationHelper
 @if (Model != null)
@@ -204,7 +204,7 @@
     {
         if (ElectionTemplateID != "0")
         {
-            ResponseBaseModel = await HttpHelper.GetRequest<ElectionTemplateVMRsp>(_HttpClientFactory, $"ElectionTemplate/{ElectionTemplateID}", IsJwtRequired: false);
+            ResponseBaseModel = await _client.GetRequest<ElectionTemplateVMRsp>( $"ElectionTemplate/{ElectionTemplateID}", isJwtRequired: false);
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 Model = ResponseBaseModel.ResponseObject.VMResponse;

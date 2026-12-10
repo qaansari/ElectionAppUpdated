@@ -1,7 +1,7 @@
 ﻿@page "/candidate/{CandidateID}"
-@inject IHttpClientFactory _HttpClientFactory
 @inject NotificationHelper _NotificationHelper
 @inject DialogService _DialogService
+@inject IApiClient _client
 <RadzenTemplateForm TItem="CandidateVM" Data="@Model" Submit="@Create">
     <div class="row">
         <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">
@@ -66,19 +66,19 @@
     private IBrowserFile _ImageFile { get; set; }
     protected override async Task OnInitializedAsync()
     {
-        CandidateSymbolResponseBaseModel = await HttpHelper.GetRequest<CandidateSymbolVMListRsp>(_HttpClientFactory, "CandidateSymbol");
+        CandidateSymbolResponseBaseModel = await _client.GetRequest<CandidateSymbolVMListRsp>( "CandidateSymbol");
         if (CandidateSymbolResponseBaseModel.ResponseObject.VMResponse.Any())
         {
             CandidateSymbols = CandidateSymbolResponseBaseModel.ResponseObject.VMResponse;
         }
-        PartyResponseBaseModel = await HttpHelper.GetRequest<PartyVMListRsp>(_HttpClientFactory, "Party");
+        PartyResponseBaseModel = await _client.GetRequest<PartyVMListRsp>( "Party");
         if (PartyResponseBaseModel.ResponseObject.VMResponse.Any())
         {
             Parties = PartyResponseBaseModel.ResponseObject.VMResponse;
         }
         if (CandidateID != "0")
         {
-            ResponseBaseModel = await HttpHelper.GetRequest<CandidateVMRsp>(_HttpClientFactory, $"Candidate/{CandidateID}");
+            ResponseBaseModel = await _client.GetRequest<CandidateVMRsp>( $"Candidate/{CandidateID}");
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 Model = ResponseBaseModel.ResponseObject.VMResponse;
@@ -94,7 +94,7 @@
         if (CandidateID == "0")
         {
             Model.ImageBase64String = _ImageBase64String;
-            ResponseBaseModel = await HttpHelper.PostRequest<CandidateVM, CandidateVMRsp>(_HttpClientFactory, "Candidate", Model);
+            ResponseBaseModel = await _client.PostRequest<CandidateVM, CandidateVMRsp>( "Candidate", Model);
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 _NotificationHelper.Message(NotificationSeverity.Success, "Added", $"{ResponseBaseModel.Message}");
@@ -112,7 +112,7 @@
         else
         {
             Model.ImageBase64String = _ImageBase64String;
-            ResponseBaseModel = await HttpHelper.PostRequest<CandidateVM, CandidateVMRsp>(_HttpClientFactory, "Candidate", Model, isUpdateRequest: true);
+            ResponseBaseModel = await _client.PostRequest<CandidateVM, CandidateVMRsp>( "Candidate", Model, isUpdateRequest: true);
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 _NotificationHelper.Message(NotificationSeverity.Success, "Updated", $"{ResponseBaseModel.Message}");

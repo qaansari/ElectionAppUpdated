@@ -2,6 +2,7 @@ using ElectionApp.Models;
 using ElectionApp.ViewModels;
 using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Syncfusion.Blazor.RichTextEditor;
 
@@ -12,12 +13,17 @@ namespace ElectionApp.Helpers
         private readonly AppDbContext _db;
         private readonly IMapper _mapper;
         private readonly ILogger<DashboardService> _logger;
-
-        public DashboardService(AppDbContext db, IMapper mapper, ILogger<DashboardService> logger)
+        private readonly IMemoryCache _cache;
+        private const string AssemblyTypesCacheKey = "dash:assemblytypes";
+        private const string PartiesCacheKey = "dash:parties";
+        private const string ElectionsCacheKey = "dash:elections";
+        private static readonly TimeSpan RefCacheDuration = TimeSpan.FromMinutes(30);
+        public DashboardService(AppDbContext db, IMapper mapper, ILogger<DashboardService> logger, IMemoryCache cache)
         {
             _db = db;
             _mapper = mapper;
             _logger = logger;
+            _cache = cache;
         }
 
         public async Task<DashbaordVM> GetSummaryAsync()
@@ -41,11 +47,15 @@ namespace ElectionApp.Helpers
         {
             try
             {
+                return await _cache.GetOrCreateAsync(AssemblyTypesCacheKey, async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = RefCacheDuration;
                 var items = await _db.AssemblyTypes
                     .Where(x => !x.IsDeleted)
                     .OrderBy(x => x.Title)
                     .ToListAsync();
                 return _mapper.Map<List<AssemblyTypeVM>>(items);
+            }) ?? new List<AssemblyTypeVM>();
             }
             catch (Exception ex)
             {
@@ -58,11 +68,15 @@ namespace ElectionApp.Helpers
         {
             try
             {
+                return await _cache.GetOrCreateAsync(PartiesCacheKey, async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = RefCacheDuration;
                 var items = await _db.Parties
                     .Where(x => !x.IsDeleted)
                     .OrderBy(x => x.Title)
                     .ToListAsync();
                 return _mapper.Map<List<PartyVM>>(items);
+            }) ?? new List<PartyVM>();
             }
             catch (Exception ex)
             {
@@ -75,11 +89,15 @@ namespace ElectionApp.Helpers
         {
             try
             {
-                var items = await _db.Elections
-                    .Where(x => !x.IsDeleted)
-                    .OrderByDescending(x => x.ElectionDate)
-                    .ToListAsync();
-                return _mapper.Map<List<ElectionVM>>(items);
+                return await _cache.GetOrCreateAsync(ElectionsCacheKey, async entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = RefCacheDuration;
+                    var items = await _db.Elections
+                        .Where(x => !x.IsDeleted)
+                        .OrderByDescending(x => x.ElectionDate)
+                        .ToListAsync();
+                    return _mapper.Map<List<ElectionVM>>(items);
+                }) ?? new List<ElectionVM>();
             }
             catch (Exception ex)
             {

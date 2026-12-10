@@ -1,5 +1,5 @@
 ﻿@page "/constituency/{ConstituencyID}"
-@inject IHttpClientFactory _HttpClientFactory
+@inject IApiClient _client
 @inject IGeographyService _GeoService
 @inject NotificationHelper _NotificationHelper
 @inject DialogService _DialogService
@@ -126,7 +126,7 @@
 
         if (ConstituencyID != "0")
         {
-            ResponseBaseModel = await HttpHelper.GetRequest<ConstituencyVMRsp>(_HttpClientFactory, $"Constituency/{ConstituencyID}");
+            ResponseBaseModel = await _client.GetRequest<ConstituencyVMRsp>( $"Constituency/{ConstituencyID}");
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 Model = ResponseBaseModel.ResponseObject.VMResponse;
@@ -192,7 +192,7 @@
     {
         if (ConstituencyID == "0")
         {
-            ResponseBaseModel = await HttpHelper.PostRequest<ConstituencyVM, ConstituencyVMRsp>(_HttpClientFactory, "Constituency", Model);
+            ResponseBaseModel = await _client.PostRequest<ConstituencyVM, ConstituencyVMRsp>( "Constituency", Model);
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 _NotificationHelper.Message(NotificationSeverity.Success, "Added", $"{ResponseBaseModel.Message}");
@@ -209,7 +209,7 @@
         }
         else
         {
-            ResponseBaseModel = await HttpHelper.PostRequest<ConstituencyVM, ConstituencyVMRsp>(_HttpClientFactory, "Constituency", Model, isUpdateRequest: true);
+            ResponseBaseModel = await _client.PostRequest<ConstituencyVM, ConstituencyVMRsp>( "Constituency", Model, isUpdateRequest: true);
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 _NotificationHelper.Message(NotificationSeverity.Success, "Updated", $"{ResponseBaseModel.Message}");

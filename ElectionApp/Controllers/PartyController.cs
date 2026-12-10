@@ -5,6 +5,7 @@ using MapsterMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace ElectionApp.Controllers
 {
@@ -19,12 +20,15 @@ namespace ElectionApp.Controllers
         private readonly IWebHostEnvironment _webHostEnvironment;
         private readonly int UserID;
         private readonly string title = "Party";
-        public PartyController(AppDbContext dbContext, IMapper mapper, IHttpContextAccessor httpContextAccessor, IWebHostEnvironment webHostEnvironment)
+        private readonly IMemoryCache _cache;
+        private readonly string _CacheKey = "dash:parties";
+        public PartyController(AppDbContext dbContext, IMapper mapper, IHttpContextAccessor httpContextAccessor, IWebHostEnvironment webHostEnvironment,IMemoryCache cache)
         {
             _dbContext = dbContext;
             _mapper = mapper;
             _httpContextAccessor = httpContextAccessor;
             _webHostEnvironment = webHostEnvironment;
+            _cache = cache;
             UserID = Convert.ToInt32(_httpContextAccessor.HttpContext.User.FindFirst("UserID").Value);
         }
         //Get All Parties
@@ -109,6 +113,7 @@ namespace ElectionApp.Controllers
                             VMResponse = mappedVM
                         }
                     };
+                    _cache.Remove(_CacheKey);
                     return Ok(SRsp);
                 }
                 else
@@ -175,6 +180,7 @@ namespace ElectionApp.Controllers
                             VMResponse = mappedVM
                         }
                     };
+                    _cache.Remove(_CacheKey);
                     return Ok(SRsp);
                 }
                 else
@@ -231,6 +237,7 @@ namespace ElectionApp.Controllers
                     Message = $"{title} Successfully Deleted",
                     ResponseObject = null
                 };
+                _cache.Remove(_CacheKey);
                 return Ok(SRsp);
             }
             catch (Exception ex)

@@ -1,7 +1,7 @@
 ﻿using Blazored.LocalStorage;
 using Radzen;
 
-namespace ElectionApp.Helpers
+namespace ElectionApp.Helpers.Services
 {
     public class UserSessionService
     {
@@ -34,6 +34,10 @@ namespace ElectionApp.Helpers
                _logger.LogError($"Error occured at GetTokenAsync() in {_Title} due to: {ex.Message}");
             }
             return _cachedToken;
+        }
+        public void ClearToken()
+        {
+            _cachedToken = null;
         }
     }
 }

@@ -1,5 +1,5 @@
 ﻿@page "/assemblytype/{AssemblyTypeID}"
-@inject IHttpClientFactory _HttpClientFactory
+@inject IApiClient _client
 @inject NotificationHelper _NotificationHelper
 @inject DialogService _DialogService
 <RadzenTemplateForm TItem="AssemblyTypeVM" Data="@Model" Submit="@Create">
@@ -39,7 +39,7 @@
     {
         if (AssemblyTypeID != "0")
         {
-            ResponseBaseModel = await HttpHelper.GetRequest<AssemblyTypeVMRsp>(_HttpClientFactory, $"AssemblyType/{AssemblyTypeID}");
+            ResponseBaseModel = await _client.GetRequest<AssemblyTypeVMRsp>($"AssemblyType/{AssemblyTypeID}");
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 Model = ResponseBaseModel.ResponseObject.VMResponse;
@@ -50,7 +50,7 @@
     {
         if (AssemblyTypeID == "0")
         {
-            ResponseBaseModel = await HttpHelper.PostRequest<AssemblyTypeVM, AssemblyTypeVMRsp>(_HttpClientFactory, "AssemblyType", Model);
+            ResponseBaseModel = await _client.PostRequest<AssemblyTypeVM, AssemblyTypeVMRsp>("AssemblyType", Model);
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 _NotificationHelper.Message(NotificationSeverity.Success, "Added", $"{ResponseBaseModel.Message}");
@@ -67,7 +67,7 @@
         }
         else
         {
-            ResponseBaseModel = await HttpHelper.PostRequest<AssemblyTypeVM, AssemblyTypeVMRsp>(_HttpClientFactory, "AssemblyType", Model, isUpdateRequest: true);
+            ResponseBaseModel = await _client.PostRequest<AssemblyTypeVM, AssemblyTypeVMRsp>("AssemblyType", Model, isUpdateRequest: true);
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 _NotificationHelper.Message(NotificationSeverity.Success, "Updated", $"{ResponseBaseModel.Message}");

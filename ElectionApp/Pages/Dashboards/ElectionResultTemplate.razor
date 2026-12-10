@@ -1,5 +1,5 @@
 ﻿@page "/resulttemplate/{ElectionTemplateID}"
-@inject IHttpClientFactory _HttpClientFactory
+@inject IApiClient _client
 @inject NotificationHelper _NotificationHelper
 @inject DialogService _DialogService
 @inject IJSRuntime JSRuntime
@@ -156,8 +156,8 @@
         if (ElectionTemplateID != "0")
         {
 
-            ElectionTemplateResponseBaseModel = await HttpHelper.GetRequest<ElectionTemplateVMRsp>(_HttpClientFactory, $"ElectionTemplate/{ElectionTemplateID}", IsJwtRequired: false);
-            ResultTemplateListResponseBaseModel = await HttpHelper.GetRequest<CandidateVMListRsp>(_HttpClientFactory, $"ElectionTemplate/GetResultTemplateForElectionTemplate/{ElectionTemplateID}", IsJwtRequired: false);
+            ElectionTemplateResponseBaseModel = await _client.GetRequest<ElectionTemplateVMRsp>($"ElectionTemplate/{ElectionTemplateID}", isJwtRequired: false);
+            ResultTemplateListResponseBaseModel = await _client.GetRequest<CandidateVMListRsp>($"ElectionTemplate/GetResultTemplateForElectionTemplate/{ElectionTemplateID}", isJwtRequired: false);
             Model = ElectionTemplateResponseBaseModel.ResponseObject.VMResponse;
             if (ResultTemplateListResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {

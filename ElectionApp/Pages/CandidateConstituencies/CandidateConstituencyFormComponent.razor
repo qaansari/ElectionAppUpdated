@@ -1,7 +1,7 @@
 ﻿@page "/candidateconstituency/{CandidateConstituencyID}"
-@inject IHttpClientFactory _HttpClientFactory
 @inject NotificationHelper _NotificationHelper
 @inject DialogService _DialogService
+@inject IApiClient _client
 @if (!isLoading)
 {
     <RadzenTemplateForm TItem="CandidateConstituencyVM" Data="@Model" Submit="@Create">
@@ -69,17 +69,17 @@ else
         {
             isLoading = false;
         }
-        CandidateResponseBaseModel = await HttpHelper.GetRequest<CandidateVMListRsp>(_HttpClientFactory, "Candidate");
+        CandidateResponseBaseModel = await _client.GetRequest<CandidateVMListRsp>("Candidate");
         if (CandidateResponseBaseModel.ResponseObject.VMResponse.Any())
         {
             Candidates = CandidateResponseBaseModel.ResponseObject.VMResponse;
         }
-        AssemblyTypeResponseBaseModel = await HttpHelper.GetRequest<AssemblyTypeVMListRsp>(_HttpClientFactory, "AssemblyType");
+        AssemblyTypeResponseBaseModel = await _client.GetRequest<AssemblyTypeVMListRsp>("AssemblyType");
         if (AssemblyTypeResponseBaseModel.ResponseObject.VMResponse.Any())
         {
             AssemblyTypes = AssemblyTypeResponseBaseModel.ResponseObject.VMResponse;
         }
-        ConstituencyResponseBaseModel = await HttpHelper.GetRequest<ConstituencyVMListRsp>(_HttpClientFactory, "Constituency");
+        ConstituencyResponseBaseModel = await _client.GetRequest<ConstituencyVMListRsp>( "Constituency");
         if (ConstituencyResponseBaseModel.ResponseObject.VMResponse.Any())
         {
             Constituencies = ConstituencyResponseBaseModel.ResponseObject.VMResponse;
@@ -92,7 +92,7 @@ else
          timer.Dispose();
          this.InvokeAsync(() => this.StateHasChanged()); // NOTE: MUST CALL StateHasChanged() BECAUSE THIS IS TRIGGERED BY A TIMER INSTEAD OF A USER EVENT
      }, new System.Threading.AutoResetEvent(false), 3000, 3000); // fire every 3000 milliseconds
-            ResponseBaseModel = await HttpHelper.GetRequest<CandidateConstituencyVMRsp>(_HttpClientFactory, $"CandidateConstituency/{CandidateConstituencyID}");
+            ResponseBaseModel = await _client.GetRequest<CandidateConstituencyVMRsp>( $"CandidateConstituency/{CandidateConstituencyID}");
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 Model = ResponseBaseModel.ResponseObject.VMResponse;
@@ -103,7 +103,7 @@ else
     {
         if (CandidateConstituencyID == "0")
         {
-            ResponseBaseModel = await HttpHelper.PostRequest<CandidateConstituencyVM, CandidateConstituencyVMRsp>(_HttpClientFactory, "CandidateConstituency", Model);
+            ResponseBaseModel = await _client.PostRequest<CandidateConstituencyVM, CandidateConstituencyVMRsp>( "CandidateConstituency", Model);
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 _NotificationHelper.Message(NotificationSeverity.Success, "Added", $"{ResponseBaseModel.Message}");
@@ -120,7 +120,7 @@ else
         }
         else
         {
-            ResponseBaseModel = await HttpHelper.PostRequest<CandidateConstituencyVM, CandidateConstituencyVMRsp>(_HttpClientFactory, "CandidateConstituency", Model, isUpdateRequest: true);
+            ResponseBaseModel = await _client.PostRequest<CandidateConstituencyVM, CandidateConstituencyVMRsp>( "CandidateConstituency", Model, isUpdateRequest: true);
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 _NotificationHelper.Message(NotificationSeverity.Success, "Updated", $"{ResponseBaseModel.Message}");

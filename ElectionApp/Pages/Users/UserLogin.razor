@@ -2,7 +2,7 @@
 @layout EmptyLayout
 @inject DialogService _DialogService
 @inject NotificationHelper _NotificationHelper
-@inject IHttpClientFactory _HttpClientFactory
+@inject IApiClient _client
 @inject NavigationManager _NavigationManager
 @inject ILocalStorageService _LocalStorageService
 @inject UserSessionService _UserSession
@@ -574,7 +574,7 @@ else
                return content;
            }, new DialogOptions() { ShowTitle = false, Style = "min-height:auto;min-width:auto;width:auto;", CloseDialogOnEsc = false });
         //Api Call
-        var resp = await HttpHelper.PostRequest<LoginVM, LoginVMRsp>(_HttpClientFactory, "Login", Model, false);
+        var resp = await _client.PostRequest<LoginVM, LoginVMRsp>( "Login", Model, false);
         if (resp.StatusCode == System.Net.HttpStatusCode.OK)
         {
             _NotificationHelper.Message(NotificationSeverity.Success, "Success", $"{resp.Message}");

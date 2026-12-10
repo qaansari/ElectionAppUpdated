@@ -1,5 +1,5 @@
 ﻿@page "/result/{ElectionTemplateID}"
-@inject IHttpClientFactory _HttpClientFactory
+@inject IApiClient _client
 @inject NotificationHelper _NotificationHelper
 @inject DialogService _DialogService
 @inject IJSRuntime JSRuntime
@@ -215,8 +215,8 @@
         if (ElectionTemplateID != "0")
         {
 
-            ElectionTemplateResponseBaseModel = await HttpHelper.GetRequest<ElectionTemplateVMRsp>(_HttpClientFactory, $"ElectionTemplate/{ElectionTemplateID}");
-            ResultTemplateListResponseBaseModel = await HttpHelper.GetRequest<CandidateVMListRsp>(_HttpClientFactory, $"ElectionTemplate/GetResultTemplateForElectionTemplate/{ElectionTemplateID}");
+            ElectionTemplateResponseBaseModel = await _client.GetRequest<ElectionTemplateVMRsp>( $"ElectionTemplate/{ElectionTemplateID}");
+            ResultTemplateListResponseBaseModel = await _client.GetRequest<CandidateVMListRsp>( $"ElectionTemplate/GetResultTemplateForElectionTemplate/{ElectionTemplateID}");
             Model = ElectionTemplateResponseBaseModel.ResponseObject.VMResponse;
             if (ResultTemplateListResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
@@ -259,7 +259,7 @@
                 ResultPollingStations = Model.ResultPollingStations,
                 WinningCandidateID = SelectedCandidateID
             };
-        ResultTemplateResponseBaseModel = await HttpHelper.PostRequest<ResultTemplateVMReq, ResultTemplateVMListRsp>(_HttpClientFactory, $"ElectionTemplate/AddOrUpdateElectionTemplate", ResultTemplateModel);
+        ResultTemplateResponseBaseModel = await _client.PostRequest<ResultTemplateVMReq, ResultTemplateVMListRsp>( $"ElectionTemplate/AddOrUpdateElectionTemplate", ResultTemplateModel);
         if (ResultTemplateResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
         {
             _NotificationHelper.Message(NotificationSeverity.Success, "Updated", $"{ResultTemplateResponseBaseModel.Message}");
@@ -299,7 +299,7 @@
         var confirmation = await _DialogService.Confirm($"Are you sure you want to remove this candidate as winner?", $"Remove Winning Candidate", new ConfirmOptions() { OkButtonText = "Yes", CancelButtonText = "No" });
         if (confirmation == true)
         {
-            var RBM = await HttpHelper.GetRequest<ResultTemplateVMRsp>(_HttpClientFactory, $"ElectionTemplate/RemoveWinner/{electionTemplateID}/{CandidateID}");
+            var RBM = await _client.GetRequest<ResultTemplateVMRsp>( $"ElectionTemplate/RemoveWinner/{electionTemplateID}/{CandidateID}");
             if (RBM.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 _NotificationHelper.Message(NotificationSeverity.Warning, "Removed", $"{RBM.Message}");

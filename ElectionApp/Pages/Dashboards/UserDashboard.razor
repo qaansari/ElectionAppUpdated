@@ -5,6 +5,8 @@
 @inject IDashboardService _DashboardService
 @implements IDisposable
 @inject ElectionLiveUpdateService _LiveUpdates
+@inject ExportService _ExportService
+@inject IJSRuntime _JS
 
 <div class="container-fluid mt-4">
     <!-- Page Title Start -->
@@ -23,6 +25,28 @@
             <DashboardFilterBar OnFilterChanged="ApplyFilterAsync"
                                 TotalCount="@FilteredDashboardConstituencyVMList.Count" />
             <PartySeatTallyBar Constituencies="@FilteredDashboardConstituencyVMList" />
+            <div class="btn-group float-right mb-4">
+                <button type="button" class="btn btn-success sm-btn dropdown-toggle" data-bs-toggle="dropdown" data-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-file-excel me-1"></i> Export
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                        <a class="dropdown-item" href="javascript:void(0);" @onclick="ExportFilteredAsync">
+                            <i class="fas fa-file-csv me-2"></i> Export CSV (.csv)
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="javascript:void(0);" @onclick="() => ExportExcelAsync(false)">
+                            <i class="fas fa-file-excel me-2"></i> Export Excel (.xlsx)
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="javascript:void(0);" @onclick="() => ExportExcelAsync(true)">
+                            <i class="fas fa-file-excel me-2"></i> Export Excel 97-2003 (.xls)
+                        </a>
+                    </li>
+                </ul>
+            </div>
         </div>
     </div>
     @if (!isLoading)
@@ -126,5 +150,22 @@
     public void Dispose()
     {
         _LiveUpdates.OnResultsUpdated -= HandleLiveUpdateAsync;
+    }
+    private async Task ExportFilteredAsync()
+    {
+        var bytes = _ExportService.ExportConstituenciesCsv(FilteredDashboardConstituencyVMList);
+        var fileName = $"ElectionResults_{DateTime.UtcNow.AddHours(5):yyyyMMdd_HHmm}.csv";
+        await _JS.InvokeVoidAsync("downloadFileFromBytes", fileName, Convert.ToBase64String(bytes));
+    }
+    private async Task ExportExcelAsync(bool asXls = false)
+    {
+        var bytes = _ExportService.ExportConstituenciesExcel(FilteredDashboardConstituencyVMList, asXls);
+        var ext = asXls ? "xls" : "xlsx";
+        var mime = asXls
+            ? "application/vnd.ms-excel"
+            : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        var fileName = $"ElectionResults_{DateTime.UtcNow.AddHours(5):yyyyMMdd_HHmm}.{ext}";
+
+        await _JS.InvokeVoidAsync("downloadFileFromBytes", fileName, Convert.ToBase64String(bytes), mime);
     }
 }

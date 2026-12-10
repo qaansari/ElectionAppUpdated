@@ -1,5 +1,5 @@
 ﻿@page "/user/{UserID}"
-@inject IHttpClientFactory _HttpClientFactory
+@inject IApiClient _client
 @inject NotificationHelper _NotificationHelper
 @inject DialogService _DialogService
 <AuthorizeView>
@@ -80,14 +80,14 @@
     public UserVM Model { get; set; } = new UserVM();
     protected override async Task OnInitializedAsync()
     {
-        RoleResponseBaseModel = await HttpHelper.GetRequest<RoleVMListRsp>(_HttpClientFactory, "Role");
+        RoleResponseBaseModel = await _client.GetRequest<RoleVMListRsp>( "Role");
         if (RoleResponseBaseModel.ResponseObject.VMResponse.Any())
         {
             Roles = RoleResponseBaseModel.ResponseObject.VMResponse.Where(r => r.RoleID != 1).ToList();
         }
         if (UserID != "0")
         {
-            ResponseBaseModel = await HttpHelper.GetRequest<UserVMRsp>(_HttpClientFactory, $"User/{UserID}");
+            ResponseBaseModel = await _client.GetRequest<UserVMRsp>( $"User/{UserID}");
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 Model = ResponseBaseModel.ResponseObject.VMResponse;
@@ -98,7 +98,7 @@
     {
         if (UserID == "0")
         {
-            ResponseBaseModel = await HttpHelper.PostRequest<UserVM, UserVMRsp>(_HttpClientFactory, "User", Model);
+            ResponseBaseModel = await _client.PostRequest<UserVM, UserVMRsp>( "User", Model);
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 _NotificationHelper.Message(NotificationSeverity.Success, "Added", $"{ResponseBaseModel.Message}");
@@ -115,7 +115,7 @@
         }
         else
         {
-            ResponseBaseModel = await HttpHelper.PostRequest<UserVM, UserVMRsp>(_HttpClientFactory, "User", Model, isUpdateRequest: true);
+            ResponseBaseModel = await _client.PostRequest<UserVM, UserVMRsp>( "User", Model, isUpdateRequest: true);
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 _NotificationHelper.Message(NotificationSeverity.Success, "Updated", $"{ResponseBaseModel.Message}");

@@ -1,7 +1,9 @@
 ﻿using Blazored.LocalStorage;
+using ElectionApp.Helpers.Services;
 using ElectionApp.ViewModels;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.IdentityModel.Tokens;
+using Newtonsoft.Json.Linq;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -13,12 +15,18 @@ namespace ElectionApp.Helpers
         private readonly IConfiguration _config;
         private readonly ILocalStorageService _localStorageService;
         private readonly AuthenticationStateProvider _authenticationStateProvider;
+        private readonly UserSessionService _userSessionService;
 
-        public CustomJwtService(IConfiguration config, ILocalStorageService localStorageService, AuthenticationStateProvider authenticationStateProvider)
+        public CustomJwtService(
+            IConfiguration config,
+            ILocalStorageService localStorageService,
+            AuthenticationStateProvider authenticationStateProvider,
+            UserSessionService userSessionService)
         {
             _config = config;
             _localStorageService = localStorageService;
             _authenticationStateProvider = authenticationStateProvider;
+            _userSessionService = userSessionService;
         }
         public async Task UpdateClaims(JwtSecurityToken existingToken, string userFullName, string EmailAddress, int RoleID, string RoleTitle)
         {
@@ -39,7 +47,7 @@ namespace ElectionApp.Helpers
                     FullName = name,
                     Email = email,
                     RoleID = string.IsNullOrEmpty(roleID) ? 0 : int.Parse(userId),
-                    RoleTitle = roleTitle
+                    RoleTitle = roleTitle,
                 };
                 claimVM.FullName = userFullName;
                 claimVM.Email = EmailAddress;
@@ -63,11 +71,10 @@ namespace ElectionApp.Helpers
                     existingToken.SigningCredentials
                 );
                 // Update the jwtToken with the new JWT token
-                HttpHelper._JwtToken = new JwtSecurityTokenHandler().WriteToken(updatedToken);
                 var token = generateJwt(claimVM);
-                HttpHelper._JwtToken = token;
-                await _localStorageService.RemoveItemAsync("TokenKey");
+                _userSessionService.SetToken(token);
                 await _localStorageService.SetItemAsStringAsync("TokenKey", token);
+                await _authenticationStateProvider.GetAuthenticationStateAsync();
             }
             catch (Exception ex)
             {

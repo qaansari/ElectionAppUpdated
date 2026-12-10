@@ -3,6 +3,7 @@
 @inject AuthenticationStateProvider _AuthenticationStateProvider
 @inject ILocalStorageService _LocalStorageService
 @inject NavigationManager _NavigationManager
+@inject UserSessionService _sessionService
 @inject DialogService _DialogService
 <PageTitle>EMS | Dawn Elections</PageTitle>
 <RadzenComponents />
@@ -246,6 +247,7 @@
     //Log out
     async Task Logout()
     {
+        _sessionService.ClearToken();
         await _LocalStorageService.RemoveItemAsync("TokenKey");
         await _AuthenticationStateProvider.GetAuthenticationStateAsync();
 #if DEBUG

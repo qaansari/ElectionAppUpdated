@@ -1,5 +1,5 @@
 ﻿@page "/candidatesymbols/{CandidateSymbolID}"
-@inject IHttpClientFactory _HttpClientFactory
+@inject IApiClient _client
 @inject NotificationHelper _NotificationHelper
 @inject DialogService _DialogService
 <RadzenTemplateForm TItem="CandidateSymbolVM" Data="@Model" Submit="@Create">
@@ -40,7 +40,7 @@
     {
         if (CandidateSymbolID != "0")
         {
-            ResponseBaseModel = await HttpHelper.GetRequest<CandidateSymbolVMRsp>(_HttpClientFactory, $"CandidateSymbol/{CandidateSymbolID}");
+            ResponseBaseModel = await _client.GetRequest<CandidateSymbolVMRsp>( $"CandidateSymbol/{CandidateSymbolID}");
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 Model = ResponseBaseModel.ResponseObject.VMResponse;
@@ -56,7 +56,7 @@
         if (CandidateSymbolID == "0")
         {
             Model.ImageBase64String = _ImageBase64String;
-            ResponseBaseModel = await HttpHelper.PostRequest<CandidateSymbolVM, CandidateSymbolVMRsp>(_HttpClientFactory, "CandidateSymbol", Model);
+            ResponseBaseModel = await _client.PostRequest<CandidateSymbolVM, CandidateSymbolVMRsp>( "CandidateSymbol", Model);
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 _NotificationHelper.Message(NotificationSeverity.Success, "Added", $"{ResponseBaseModel.Message}");
@@ -74,7 +74,7 @@
         else
         {
             Model.ImageBase64String = _ImageBase64String;
-            ResponseBaseModel = await HttpHelper.PostRequest<CandidateSymbolVM, CandidateSymbolVMRsp>(_HttpClientFactory, "CandidateSymbol", Model, isUpdateRequest: true);
+            ResponseBaseModel = await _client.PostRequest<CandidateSymbolVM, CandidateSymbolVMRsp>( "CandidateSymbol", Model, isUpdateRequest: true);
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 _NotificationHelper.Message(NotificationSeverity.Success, "Updated", $"{ResponseBaseModel.Message}");

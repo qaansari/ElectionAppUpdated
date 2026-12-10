@@ -1,7 +1,7 @@
 ﻿@page "/users"
 @attribute [Authorize]
 @inject DialogService _DialogService
-@inject IHttpClientFactory _HttpClientFactory
+@inject IApiClient _client
 @inject NotificationHelper _NotificationHelper
 <AuthorizeView>
     <Authorized>
@@ -76,7 +76,7 @@
     //On Init
     protected override async Task OnInitializedAsync()
     {
-        ResponseBaseModel = await HttpHelper.GetRequest<UserVMListRsp>(_HttpClientFactory, "User");
+        ResponseBaseModel = await _client.GetRequest<UserVMListRsp>( "User");
         if (ResponseBaseModel.ResponseObject.VMResponse.Any())
         {
             Users = ResponseBaseModel.ResponseObject.VMResponse.Where(r => r.RoleID != 1).ToList();
@@ -88,7 +88,7 @@
         var popup = await _DialogService.OpenAsync<UserFormComponent>($"{_PageTitle}",
                  new Dictionary<string, object>() { { "UserID", UserID + "" } },
                  new DialogOptions() { Width = "700px", Resizable = true, Draggable = true });
-        ResponseBaseModel = await HttpHelper.GetRequest<UserVMListRsp>(_HttpClientFactory, "User");
+        ResponseBaseModel = await _client.GetRequest<UserVMListRsp>( "User");
         if (ResponseBaseModel.ResponseObject.VMResponse.Any())
         {
             Users = ResponseBaseModel.ResponseObject.VMResponse.Where(r => r.RoleID != 1).ToList();
@@ -100,13 +100,13 @@
         var confirmation = await _DialogService.Confirm($"Are you sure you want to delete this {_PageTitle}?", $"Delete {_PageTitle}", new ConfirmOptions() { OkButtonText = "Yes", CancelButtonText = "No" });
         if (confirmation == true)
         {
-            ResponseBaseModel = await HttpHelper.GetRequest<UserVMListRsp>(_HttpClientFactory, $"User/Delete/{id}");
+            ResponseBaseModel = await _client.GetRequest<UserVMListRsp>( $"User/Delete/{id}");
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 Users.Remove(Users.FirstOrDefault(x => x.UserID == id));
                 Users = Users.ToList();
                 _NotificationHelper.Message(NotificationSeverity.Warning, "Deleted", $"{ResponseBaseModel.Message}");
-                ResponseBaseModel = await HttpHelper.GetRequest<UserVMListRsp>(_HttpClientFactory, "User");
+                ResponseBaseModel = await _client.GetRequest<UserVMListRsp>( "User");
                 if (ResponseBaseModel.ResponseObject.VMResponse.Any())
                 {
                     Users = ResponseBaseModel.ResponseObject.VMResponse.Where(r => r.RoleID != 1).ToList();

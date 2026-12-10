@@ -14,13 +14,13 @@ namespace ElectionApp.Controllers
     {
         private readonly AppDbContext _dbContext;
         private readonly IMapper _mapper;
-        private readonly CustomJwtService _jwtService;
         private readonly string title = "Login";
-        public LoginController(AppDbContext dbContext, IMapper mapper, CustomJwtService jwtService)
+        private readonly CustomJwtService _customJwtService;
+        public LoginController(AppDbContext dbContext, IMapper mapper,CustomJwtService customJwtService)
         {
             _dbContext = dbContext;
             _mapper = mapper;
-            _jwtService = jwtService;
+            _customJwtService = customJwtService;
         }
         [HttpPost("Login")]
         public async Task<IActionResult> LoginUser(LoginVM loginVM)
@@ -58,7 +58,7 @@ namespace ElectionApp.Controllers
                         Email = user.EmailAddress,
                         RoleID = user.RoleID,
                         RoleTitle = user.Role.Title,
-                        AuthToken = _jwtService.generateJwt(claimsVM)
+                        AuthToken= _customJwtService.generateJwt(claimsVM)
                     }
                 };
                 return Ok(SucessRsp);

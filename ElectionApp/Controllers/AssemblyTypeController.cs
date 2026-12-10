@@ -5,6 +5,7 @@ using MapsterMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace ElectionApp.Controllers
 {
@@ -18,11 +19,14 @@ namespace ElectionApp.Controllers
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly int UserID;
         private readonly string title = "Assembly Type";
-        public AssemblyTypeController(AppDbContext dbContext, IMapper mapper, IHttpContextAccessor httpContextAccessor)
+        private readonly string _CacheKey = "dash:assemblytypes";
+        private readonly IMemoryCache _cache;
+        public AssemblyTypeController(AppDbContext dbContext, IMapper mapper, IHttpContextAccessor httpContextAccessor, IMemoryCache cache)
         {
             _dbContext = dbContext;
             _mapper = mapper;
             _httpContextAccessor = httpContextAccessor;
+            _cache = cache;
             UserID = Convert.ToInt32(_httpContextAccessor.HttpContext.User.FindFirst("UserID").Value);
         }
         //Get All Assembly Types
@@ -93,6 +97,7 @@ namespace ElectionApp.Controllers
                             VMResponse = mappedVM
                         }
                     };
+                    _cache.Remove(_CacheKey);
                     return Ok(SRsp);
                 }
                 else
@@ -145,6 +150,7 @@ namespace ElectionApp.Controllers
                             VMResponse = mappedVM
                         }
                     };
+                    _cache.Remove(_CacheKey);
                     return Ok(SRsp);
                 }
                 else
@@ -201,6 +207,7 @@ namespace ElectionApp.Controllers
                     Message = $"{title} Successfully Deleted",
                     ResponseObject = null
                 };
+                _cache.Remove(_CacheKey);
                 return Ok(SRsp);
             }
             catch (Exception ex)

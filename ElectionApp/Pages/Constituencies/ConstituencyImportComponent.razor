@@ -1,0 +1,88 @@
+﻿@inject IImportService _ImportService
+@inject AuthenticationStateProvider _AuthStateProvider
+@inject NotificationHelper _NotificationHelper
+@inject DialogService _DialogService
+
+<div class="p-2">
+    <p class="text-muted mb-2">
+        Expected columns (Row 1 header): <code>CountryIso, CityName, ConstituencyNo, Title, UrduTitle</code>
+    </p>
+
+    <InputFile OnChange="OnFileSelected" accept=".csv,.xlsx,.xls" class="form-control mb-3" />
+
+    @if (_selectedFile != null)
+    {
+        <p class="mb-2">Selected: <strong>@_selectedFile.Name</strong> (@(_selectedFile.Size / 1024) KB)</p>
+    }
+
+    @if (_isImporting)
+    {
+        <p class="text-info">Importing, please wait...</p>
+    }
+
+    @if (_result.HasValue)
+    {
+        <div class="alert alert-info mt-3">
+            <strong>Imported:</strong> @_result.Value.Imported |
+            <strong>Skipped:</strong> @_result.Value.Skipped |
+            <strong>Errors:</strong> @_result.Value.Errors.Count
+        </div>
+
+        @if (_result.Value.Errors.Any())
+        {
+            <ul class="text-danger small" style="max-height: 180px; overflow-y: auto;">
+                @foreach (var err in _result.Value.Errors)
+                {
+                    <li>@err</li>
+                }
+            </ul>
+        }
+    }
+
+    <div class="mt-3 text-end">
+        <button type="button" class="btn btn-primary sm-btn" disabled="@(_selectedFile == null || _isImporting)" @onclick="ImportAsync">
+            Import
+        </button>
+        <button type="button" class="btn btn-secondary sm-btn ms-2" @onclick="() => _DialogService.Close()">
+            Close
+        </button>
+    </div>
+</div>
+
+@code {
+    private IBrowserFile? _selectedFile;
+    private bool _isImporting;
+    private (int Imported, int Skipped, List<string> Errors)? _result;
+
+    private void OnFileSelected(InputFileChangeEventArgs e)
+    {
+        _selectedFile = e.File;
+        _result = null;
+    }
+
+    private async Task ImportAsync()
+    {
+        if (_selectedFile == null) return;
+
+        _isImporting = true;
+        try
+        {
+            var authState = await _AuthStateProvider.GetAuthenticationStateAsync();
+            var userIdClaim = authState.User.FindFirst("UserID")?.Value;
+            int userId = int.TryParse(userIdClaim, out var id) ? id : 0;
+
+            using var stream = _selectedFile.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            _result = await _ImportService.ImportConstituenciesAsync(stream, _selectedFile.Name, userId);
+
+            if (_result.Value.Imported > 0)
+            {
+                _NotificationHelper.Message(NotificationSeverity.Success, "Import Complete",
+                    $"Imported {_result.Value.Imported} constituencies.");
+            }
+        }
+        finally
+        {
+            _isImporting = false;
+        }
+    }
+}

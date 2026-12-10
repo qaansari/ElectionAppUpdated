@@ -1,7 +1,7 @@
 ﻿@page "/candidatesymbols"
 @attribute [Authorize]
 @inject DialogService _DialogService
-@inject IHttpClientFactory _HttpClientFactory
+@inject IApiClient _client
 @inject NotificationHelper _NotificationHelper
 <AuthorizeView>
     <Authorized>
@@ -131,7 +131,7 @@
     //On Init
     protected override async Task OnInitializedAsync()
     {
-        ResponseBaseModel = await HttpHelper.GetRequest<CandidateSymbolVMListRsp>(_HttpClientFactory, "CandidateSymbol");
+        ResponseBaseModel = await _client.GetRequest<CandidateSymbolVMListRsp>( "CandidateSymbol");
         if (ResponseBaseModel.ResponseObject.VMResponse.Any())
         {
             CandidateSymbols = ResponseBaseModel.ResponseObject.VMResponse;
@@ -143,7 +143,7 @@
         var popup = await _DialogService.OpenAsync<CandidateSymbolFormComponent>($"{_PageTitle}",
                  new Dictionary<string, object>() { { "CandidateSymbolID", CandidateSymbolID + "" } },
                  new DialogOptions() { Width = "700px", Resizable = true, Draggable = true });
-        ResponseBaseModel = await HttpHelper.GetRequest<CandidateSymbolVMListRsp>(_HttpClientFactory, "CandidateSymbol");
+        ResponseBaseModel = await _client.GetRequest<CandidateSymbolVMListRsp>( "CandidateSymbol");
         if (ResponseBaseModel.ResponseObject.VMResponse.Any())
         {
             CandidateSymbols = ResponseBaseModel.ResponseObject.VMResponse;
@@ -155,7 +155,7 @@
         var confirmation = await _DialogService.Confirm($"Are you sure you want to delete this {_PageTitle}?", $"Delete {_PageTitle}", new ConfirmOptions() { OkButtonText = "Yes", CancelButtonText = "No" });
         if (confirmation == true)
         {
-            ResponseBaseModel = await HttpHelper.GetRequest<CandidateSymbolVMListRsp>(_HttpClientFactory, $"CandidateSymbol/Delete/{id}");
+            ResponseBaseModel = await _client.GetRequest<CandidateSymbolVMListRsp>( $"CandidateSymbol/Delete/{id}");
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 CandidateSymbols.Remove(CandidateSymbols.FirstOrDefault(x => x.CandidateSymbolID == id));

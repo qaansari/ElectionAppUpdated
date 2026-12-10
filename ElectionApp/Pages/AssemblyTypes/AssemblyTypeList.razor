@@ -1,8 +1,8 @@
 ﻿@page "/assemblytypes"
 @attribute [Authorize]
 @inject DialogService _DialogService
-@inject IHttpClientFactory _HttpClientFactory
 @inject NotificationHelper _NotificationHelper
+@inject IApiClient _client
 <AuthorizeView>
     <Authorized>
         @{
@@ -121,7 +121,7 @@
     //On Init
     protected override async Task OnInitializedAsync()
     {
-        ResponseBaseModel = await HttpHelper.GetRequest<AssemblyTypeVMListRsp>(_HttpClientFactory, "AssemblyType");
+        ResponseBaseModel = await _client.GetRequest<AssemblyTypeVMListRsp>("AssemblyType");
         if (ResponseBaseModel.ResponseObject.VMResponse.Any())
         {
             AssemblyTypes = ResponseBaseModel.ResponseObject.VMResponse;
@@ -133,7 +133,7 @@
         var popup = await _DialogService.OpenAsync<AssemblyTypeFormComponent>($"{_PageTitle}",
                  new Dictionary<string, object>() { { "AssemblyTypeID", AssemblyTypeID + "" } },
                  new DialogOptions() { Width = "700px", Resizable = true, Draggable = true });
-        ResponseBaseModel = await HttpHelper.GetRequest<AssemblyTypeVMListRsp>(_HttpClientFactory, "AssemblyType");
+        ResponseBaseModel = await _client.GetRequest<AssemblyTypeVMListRsp>( "AssemblyType");
         if (ResponseBaseModel.ResponseObject.VMResponse.Any())
         {
             AssemblyTypes = ResponseBaseModel.ResponseObject.VMResponse;
@@ -145,7 +145,7 @@
         var confirmation = await _DialogService.Confirm($"Are you sure you want to delete this {_PageTitle}?", $"Delete {_PageTitle}", new ConfirmOptions() { OkButtonText = "Yes", CancelButtonText = "No" });
         if (confirmation == true)
         {
-            ResponseBaseModel = await HttpHelper.GetRequest<AssemblyTypeVMListRsp>(_HttpClientFactory, $"AssemblyType/Delete/{id}");
+            ResponseBaseModel = await _client.GetRequest<AssemblyTypeVMListRsp>( $"AssemblyType/Delete/{id}");
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 AssemblyTypes.Remove(AssemblyTypes.FirstOrDefault(x => x.AssemblyTypeID == id));

@@ -1,5 +1,5 @@
 ﻿@page "/template/{ElectionTemplateID}"
-@inject IHttpClientFactory _HttpClientFactory
+@inject IApiClient _client
 @inject NotificationHelper _NotificationHelper
 @inject DialogService _DialogService
 @if (!isLoading)
@@ -140,7 +140,7 @@ else
         {
             isLoading = false;
         }
-        AssemblyTypeResponseBaseModel = await HttpHelper.GetRequest<AssemblyTypeVMListRsp>(_HttpClientFactory, "AssemblyType");
+        AssemblyTypeResponseBaseModel = await _client.GetRequest<AssemblyTypeVMListRsp>( "AssemblyType");
         if (AssemblyTypeResponseBaseModel.ResponseObject.VMResponse.Any())
         {
             AssemblyTypes = AssemblyTypeResponseBaseModel.ResponseObject.VMResponse;
@@ -153,13 +153,13 @@ else
           timer.Dispose();
           this.InvokeAsync(() => this.StateHasChanged()); // NOTE: MUST CALL StateHasChanged() BECAUSE THIS IS TRIGGERED BY A TIMER INSTEAD OF A USER EVENT
       }, new System.Threading.AutoResetEvent(false), 3000, 3000); // fire every 3000 milliseconds
-            ResponseBaseModel = await HttpHelper.GetRequest<ElectionTemplateVMRsp>(_HttpClientFactory, $"ElectionTemplate/{ElectionTemplateID}");
+            ResponseBaseModel = await _client.GetRequest<ElectionTemplateVMRsp>( $"ElectionTemplate/{ElectionTemplateID}");
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 Model = ResponseBaseModel.ResponseObject.VMResponse;
                 if (Model.AssemblyTypeID != 0)
                 {
-                    ConstituencyResponseBaseModel = await HttpHelper.GetRequest<ConstituencyVMListRsp>(_HttpClientFactory, $"CandidateConstituency/Constituencies/{Model.AssemblyTypeID}");
+                    ConstituencyResponseBaseModel = await _client.GetRequest<ConstituencyVMListRsp>( $"CandidateConstituency/Constituencies/{Model.AssemblyTypeID}");
                     if (ConstituencyResponseBaseModel.ResponseObject.VMResponse.Any())
                     {
                         Constituencies = ConstituencyResponseBaseModel.ResponseObject.VMResponse;
@@ -167,7 +167,7 @@ else
                 }
                 if (Model.ConstituencyID != 0 && Model.AssemblyTypeID != 0)
                 {
-                    CandidateResponseBaseModel = await HttpHelper.GetRequest<CandidateVMListRsp>(_HttpClientFactory, $"CandidateConstituency/Candidates/{Model.ConstituencyID}/{Model.AssemblyTypeID}");
+                    CandidateResponseBaseModel = await _client.GetRequest<CandidateVMListRsp>( $"CandidateConstituency/Candidates/{Model.ConstituencyID}/{Model.AssemblyTypeID}");
                     if (CandidateResponseBaseModel.ResponseObject != null && CandidateResponseBaseModel.ResponseObject.VMResponse.Any())
                     {
                         Candidates = CandidateResponseBaseModel.ResponseObject.VMResponse;
@@ -184,7 +184,7 @@ else
     {
         if (Model.AssemblyTypeID != 0)
         {
-            ConstituencyResponseBaseModel = await HttpHelper.GetRequest<ConstituencyVMListRsp>(_HttpClientFactory, $"CandidateConstituency/Constituencies/{Model.AssemblyTypeID}");
+            ConstituencyResponseBaseModel = await _client.GetRequest<ConstituencyVMListRsp>( $"CandidateConstituency/Constituencies/{Model.AssemblyTypeID}");
             if (ConstituencyResponseBaseModel.ResponseObject.VMResponse.Any())
             {
                 Constituencies = ConstituencyResponseBaseModel.ResponseObject.VMResponse;
@@ -195,7 +195,7 @@ else
     {
         if (Model.ConstituencyID != 0 && Model.AssemblyTypeID != 0)
         {
-            CandidateResponseBaseModel = await HttpHelper.GetRequest<CandidateVMListRsp>(_HttpClientFactory, $"CandidateConstituency/Candidates/{Model.ConstituencyID}/{Model.AssemblyTypeID}");
+            CandidateResponseBaseModel = await _client.GetRequest<CandidateVMListRsp>( $"CandidateConstituency/Candidates/{Model.ConstituencyID}/{Model.AssemblyTypeID}");
             if (CandidateResponseBaseModel.ResponseObject != null && CandidateResponseBaseModel.ResponseObject.VMResponse.Any())
             {
                 Candidates = CandidateResponseBaseModel.ResponseObject.VMResponse;
@@ -210,7 +210,7 @@ else
     {
         if (ElectionTemplateID == "0")
         {
-            ResponseBaseModel = await HttpHelper.PostRequest<ElectionTemplateVM, ElectionTemplateVMRsp>(_HttpClientFactory, "ElectionTemplate", Model);
+            ResponseBaseModel = await _client.PostRequest<ElectionTemplateVM, ElectionTemplateVMRsp>( "ElectionTemplate", Model);
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 _NotificationHelper.Message(NotificationSeverity.Success, "Added", $"{ResponseBaseModel.Message}");
@@ -227,7 +227,7 @@ else
         }
         else
         {
-            ResponseBaseModel = await HttpHelper.PostRequest<ElectionTemplateVM, ElectionTemplateVMRsp>(_HttpClientFactory, "ElectionTemplate", Model, isUpdateRequest: true);
+            ResponseBaseModel = await _client.PostRequest<ElectionTemplateVM, ElectionTemplateVMRsp>( "ElectionTemplate", Model, isUpdateRequest: true);
             if (ResponseBaseModel.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 _NotificationHelper.Message(NotificationSeverity.Success, "Updated", $"{ResponseBaseModel.Message}");
